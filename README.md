@@ -1,33 +1,34 @@
-# YT Downloader
+# OmniClip
 
-Ultra-fast desktop YouTube downloader optimized for video editors, content creators, and everyday use. Built with Electron, React, Vite, `yt-dlp`, and `FFmpeg`.
+Minimalist, ultra-fast desktop media downloader for **YouTube**, **TikTok**, **Twitch**, and **SoundCloud**. Engineered for video editors, content creators, and sound designers.
 
 ---
 
 ## ⚡ Features
 
-- **1-Click Workflow:** Paste URL from clipboard & analyze instantly.
-- **Editing Presets:**
-  - **Full HD 1080p (MP4)** — H.264 video ready for Premiere Pro, DaVinci Resolve, CapCut.
-  - **4K / Best Video** — Highest available quality with 60 FPS support.
-  - **Studio Audio (WAV)** — Uncompressed audio for sound design and mixing.
-  - **High Quality MP3 (320 kbps)** — Clean music & audio samples.
-  - **Custom Resolution** — Choose any available stream (1440p, 1080p, 720p, 480p, etc.).
-- **Zero Re-encoding Delay:** High-speed stream muxing via FFmpeg (`-c copy`) in seconds.
-- **Bypass Throttling:** Direct Node.js V8 JS runtime integration (`--js-runtimes node`) for max download speeds.
-- **Customizable Appearance:**
-  - Dynamic font switcher (Open Sans, Oswald, Cormorant Garamond, Changa One, Tiny5).
-  - Custom background wallpapers with adjustable dimming & blur.
-- **1-Click Reveal in Explorer:** Drag downloaded files straight into your editor timeline.
+- **Multi-Platform Support:**
+  - 🔴 **YouTube** — 4K UHD, 1080p FHD, Shorts, and Subtitle extraction (`.SRT`).
+  - 🩵 **TikTok** — Original HD video downloads **without watermarks**.
+  - 🟣 **Twitch** — Full VOD streams and Clips in **1080p 60 FPS**.
+  - 🟠 **SoundCloud** — Studio **WAV (Lossless)** and **MP3 320 kbps** with embedded album artwork.
+- **Drag-to-Timeline:** Drag completed files directly into Adobe Premiere Pro, DaVinci Resolve, CapCut, or Telegram.
+- **Time-Range Trimmer:** Download only the fragment you need (e.g. `01:15` – `01:45`) in seconds without downloading entire multi-hour videos.
+- **Liquid Frosted Capsule Switcher:** Ultra-smooth frosted glass tab switcher.
+- **Editable Filenames:** Quick rename before downloading to keep project files clean.
+- **Smart Auto-Paste:** Automatically detects copied links on window focus (`Alt + Tab`).
+- **Sound Feedback:** Subtle audio chime when downloads finish.
+- **Built-in Core Updater:** Update `yt-dlp` directly inside Settings in 1 click.
+- **Zero Re-encoding Delay:** Instant stream copy muxing via FFmpeg.
+- **Minimalist Dark Aesthetic:** OLED charcoal theme, custom range sliders, dynamic fonts, and custom wallpaper support.
 
 ---
 
 ## 📥 Installation
 
-1. Go to the [**Releases**](https://github.com/flyyyghter/YT-Download/releases) tab.
+1. Go to the [**Releases**](https://github.com/flyyyghter/YT-Download/releases) page.
 2. Download either:
-   - **`YT-Downloader-Portable-v1.1.exe`** — Portable version (no installation needed, run directly).
-   - **`YT-Downloader-Setup-v1.1.exe`** — Windows installer with Desktop and Start Menu shortcuts.
+   - **`OmniClip-Portable.exe`** — Portable version (run directly, no installation needed).
+   - **`OmniClip-Setup.exe`** — Windows installer with Desktop & Start Menu shortcuts.
 
 ---
 
@@ -39,13 +40,19 @@ Ultra-fast desktop YouTube downloader optimized for video editors, content creat
 
 ### Quick Start
 ```bash
+# Clone repository
+git clone https://github.com/flyyyghter/YT-Download.git
+
 # Install dependencies
 npm install
 
 # Start in development mode
 npm run dev
 
-# Build Windows binaries (Portable & Setup EXE)
+# Build UI
+npm run build:ui
+
+# Package Windows binaries (Portable & Setup EXE)
 npm run build:win
 ```
 
