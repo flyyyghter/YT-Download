@@ -28,8 +28,8 @@ function createWindow() {
     height: 780,
     minWidth: 800,
     minHeight: 650,
-    backgroundColor: '#0f1117',
-    title: 'YT Downloader',
+    backgroundColor: '#08090C',
+    title: 'OmniClip',
     icon: getAppIconPath(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

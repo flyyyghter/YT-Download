@@ -1,7 +1,7 @@
 {
-  "name": "yt-downloader",
-  "version": "1.1.0",
-  "description": "Ultra-fast YouTube Downloader for Video Editors",
+  "name": "omniclip",
+  "version": "1.2.0",
+  "description": "Minimalist High-Speed Media Downloader for YouTube, TikTok, Twitch & SoundCloud",
   "main": "main/main.js",
   "type": "commonjs",
   "scripts": {
@@ -25,8 +25,8 @@
     "vite": "^6.2.0"
   },
   "build": {
-    "appId": "com.ytdownloader.app",
-    "productName": "YT Downloader",
+    "appId": "com.omniclip.app",
+    "productName": "OmniClip",
     "directories": {
       "output": "release"
     },

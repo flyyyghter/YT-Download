@@ -525,19 +525,19 @@ export default function App() {
 
             <h1 className="welcome-title">Привет! Давайте начнем</h1>
             <p className="welcome-subtitle">
-              Скачивание медиа с <strong>YouTube</strong>, <strong>TikTok</strong>, <strong>Twitch</strong> и <strong>SoundCloud</strong> в 1 клик
+              Минималистичный загрузчик с <strong>YouTube</strong>, <strong>TikTok</strong>, <strong>Twitch</strong> и <strong>SoundCloud</strong>
             </p>
 
             <div className="welcome-pills-preview">
-              <span className="welcome-pill-tag tag-yt">🔴 YouTube 4K</span>
-              <span className="welcome-pill-tag tag-tt">🩵 TikTok Без знака</span>
-              <span className="welcome-pill-tag tag-tw">🟣 Twitch 60 FPS</span>
-              <span className="welcome-pill-tag tag-sc">🟠 SoundCloud WAV</span>
+              <span className="welcome-pill-tag">YouTube 4K</span>
+              <span className="welcome-pill-tag">TikTok (Без знака)</span>
+              <span className="welcome-pill-tag">Twitch 60 FPS</span>
+              <span className="welcome-pill-tag">SoundCloud WAV</span>
             </div>
 
             <button className="btn-welcome-start" onClick={handleStartApp}>
-              <span>Перейти в приложение</span>
-              <ArrowRight size={20} />
+              <span>Открыть OmniClip</span>
+              <ArrowRight size={18} />
             </button>
           </div>
         </div>
@@ -547,10 +547,10 @@ export default function App() {
       <header className="app-header">
         <div className="header-left">
           <div className="logo-icon">
-            <Film className="icon-film" />
+            <Film className="icon-film" size={18} />
           </div>
           <div>
-            <h1 className="app-title">MediaDrop</h1>
+            <h1 className="app-title">OmniClip</h1>
           </div>
         </div>
 
@@ -558,9 +558,9 @@ export default function App() {
           <button 
             className="btn-settings" 
             onClick={() => setShowSettings(true)}
-            title="Настройки звука, оформления и ядра"
+            title="Настройки оформления и движка"
           >
-            <Settings size={18} />
+            <Settings size={16} />
             <span>Настройки</span>
           </button>
         </div>
@@ -569,7 +569,7 @@ export default function App() {
       {/* Installing Banner */}
       {installingBins && (
         <div className="install-banner">
-          <RefreshCw className="spin" size={18} />
+          <RefreshCw className="spin" size={16} />
           <div>
             <strong>Первоначальная настройка:</strong> {installProgress || 'Загрузка необходимых компонентов...'}
           </div>
@@ -578,7 +578,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="app-main">
-        {/* The Capsule Pill Platform Switcher (as in screenshot) */}
+        {/* The Capsule Pill Platform Switcher */}
         <section className="platform-switcher-container">
           <div className="pill-toggle-wrapper">
             {/* Smooth Sliding Capsule Indicator */}
@@ -586,8 +586,7 @@ export default function App() {
               className="pill-slider-indicator"
               style={{
                 width: `calc(100% / ${PLATFORMS.length})`,
-                transform: `translateX(${activeIndex * 100}%)`,
-                boxShadow: `0 0 20px ${currentPlatformObj.accentGlow}`
+                transform: `translateX(${activeIndex * 100}%)`
               }}
             />
 
@@ -605,7 +604,7 @@ export default function App() {
                     setError(null);
                   }}
                 >
-                  <Icon size={17} className="pill-icon" />
+                  <Icon size={15} className="pill-icon" />
                   <span className="pill-label">{plat.name}</span>
                 </button>
               );
@@ -639,7 +638,7 @@ export default function App() {
               disabled={isDownloading}
               title="Вставить из буфера обмена"
             >
-              <Clipboard size={18} />
+              <Clipboard size={16} />
               <span>Вставить</span>
             </button>
 
@@ -647,19 +646,15 @@ export default function App() {
               className="btn btn-primary" 
               onClick={() => fetchVideoMetadata()} 
               disabled={loadingInfo || isDownloading || !url.trim()}
-              style={{
-                background: `linear-gradient(135deg, ${currentPlatformObj.accent} 0%, #B3002B 100%)`,
-                boxShadow: `0 4px 14px ${currentPlatformObj.accentGlow}`
-              }}
             >
               {loadingInfo ? (
                 <>
-                  <RefreshCw className="spin" size={18} />
+                  <RefreshCw className="spin" size={16} />
                   <span>Поиск...</span>
                 </>
               ) : (
                 <>
-                  <Play size={18} />
+                  <Play size={16} />
                   <span>Найти</span>
                 </>
               )}
