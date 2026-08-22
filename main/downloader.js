@@ -47,6 +47,17 @@ class Downloader {
             const availableHeights = Array.from(new Set(
               videoFormats
                 .map(f => f.height)
+                .filter(h => h && h >= 144)
+            )).sort((a, b) => b - a);
+
+            // Extract available subtitles
+            const subs = raw.subtitles || {};
+            const autoSubs = raw.automatic_captions || {};
+            const availableSubLangs = Array.from(new Set([
+              ...Object.keys(subs),
+              ...Object.keys(autoSubs)
+            ])).slice(0, 15);
+
             // Platform detection
             let platform = 'youtube';
             const extractor = (raw.extractor || raw.extractor_key || '').toLowerCase();
