@@ -4,6 +4,10 @@ const fs = require('fs');
 const downloader = require('./downloader');
 const { checkBinaries, downloadYtDlp, downloadFfmpeg, getYtDlpVersion, updateYtDlp } = require('./binManager');
 
+// Configure clean dedicated app name and suppress GPU shader cache collision warnings
+app.name = 'OmniClip';
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+
 let mainWindow = null;
 
 function getAppIconPath() {
