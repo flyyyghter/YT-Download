@@ -114,11 +114,12 @@ function playSuccessSound() {
 }
 
 export default function App() {
-  // Screen 1: Welcome Intro State
-  const [showIntro, setShowIntro] = useState(() => {
-    return !sessionStorage.getItem('intro_seen');
+  // First Run Onboarding State (Step 1: 'welcome' -> Step 2: 'customize' -> 'done')
+  const [onboardingStep, setOnboardingStep] = useState(() => {
+    const completed = localStorage.getItem('omniclip_onboarding_done');
+    return completed === 'true' ? 'done' : 'welcome';
   });
-  const [introFading, setIntroFading] = useState(false);
+  const [onboardingFading, setOnboardingFading] = useState(false);
 
   // Active Platform Tab
   const [activePlatform, setActivePlatform] = useState('youtube');
@@ -174,13 +175,23 @@ export default function App() {
 
   const lastClipboardUrl = useRef('');
 
-  // Intro transition
-  const handleStartApp = () => {
-    setIntroFading(true);
+  // Onboarding Step 1 -> Step 2
+  const handleGoToCustomize = () => {
+    setOnboardingFading(true);
     setTimeout(() => {
-      setShowIntro(false);
-      sessionStorage.setItem('intro_seen', 'true');
-    }, 600);
+      setOnboardingStep('customize');
+      setOnboardingFading(false);
+    }, 280);
+  };
+
+  // Onboarding Step 2 -> Done
+  const handleFinishOnboarding = () => {
+    setOnboardingFading(true);
+    localStorage.setItem('omniclip_onboarding_done', 'true');
+    setTimeout(() => {
+      setOnboardingStep('done');
+      setOnboardingFading(false);
+    }, 450);
   };
 
   // Dynamic Font Application
@@ -203,7 +214,7 @@ export default function App() {
   // Auto-Paste on Window Focus
   useEffect(() => {
     const handleWindowFocus = async () => {
-      if (!autoPaste || isDownloading || showIntro) return;
+      if (!autoPaste || isDownloading || onboardingStep !== 'done') return;
       if (window.electronAPI) {
         try {
           const text = await window.electronAPI.readClipboard();
@@ -226,7 +237,7 @@ export default function App() {
 
     window.addEventListener('focus', handleWindowFocus);
     return () => window.removeEventListener('focus', handleWindowFocus);
-  }, [autoPaste, isDownloading, url, activePlatform, showIntro]);
+  }, [autoPaste, isDownloading, url, activePlatform, onboardingStep]);
 
   // On Mount: check binaries, load backgrounds, and get engine version
   useEffect(() => {
@@ -516,31 +527,96 @@ export default function App() {
         />
       )}
 
-      {/* Screen 1: Welcome Intro Screen */}
-      {showIntro && (
-        <div className={`welcome-intro-screen ${introFading ? 'intro-fade-out' : ''}`} onClick={handleStartApp}>
-          <div className="welcome-intro-card glass-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="welcome-logo-wrapper">
-              <img src={logoImg} alt="OmniClip" className="welcome-logo-img" />
+      {/* First Run Onboarding (Step 1: Welcome -> Step 2: Customize -> Done) */}
+      {onboardingStep !== 'done' && (
+        <div className={`welcome-intro-screen ${onboardingFading ? 'intro-fade-out' : ''}`}>
+          {onboardingStep === 'welcome' && (
+            <div className="welcome-intro-card glass-panel animate-fade-in">
+              <div className="welcome-logo-wrapper">
+                <img src={logoImg} alt="OmniClip" className="welcome-logo-img" />
+              </div>
+
+              <h1 className="welcome-title">Привет! Давайте начнем</h1>
+              <p className="welcome-subtitle">
+                Универсальный загрузчик медиа с <strong>YouTube</strong>, <strong>TikTok</strong>, <strong>Twitch</strong> и <strong>SoundCloud</strong>
+              </p>
+
+              <div className="welcome-pills-preview">
+                <span className="welcome-pill-tag">🔴 YouTube 4K</span>
+                <span className="welcome-pill-tag">🩵 TikTok (Clean)</span>
+                <span className="welcome-pill-tag">🟣 Twitch 60 FPS</span>
+                <span className="welcome-pill-tag">🟠 SoundCloud WAV</span>
+              </div>
+
+              <button className="btn-welcome-start" onClick={handleGoToCustomize}>
+                <span>Настроить стиль</span>
+                <ArrowRight size={18} />
+              </button>
             </div>
+          )}
 
-            <h1 className="welcome-title">Привет! Давайте начнем</h1>
-            <p className="welcome-subtitle">
-              Минималистичный загрузчик с <strong>YouTube</strong>, <strong>TikTok</strong>, <strong>Twitch</strong> и <strong>SoundCloud</strong>
-            </p>
+          {onboardingStep === 'customize' && (
+            <div className="welcome-customize-card glass-panel animate-fade-in">
+              <div className="customize-header">
+                <div className="step-badge">Шаг 2 из 2</div>
+                <h2 className="customize-title">Персонализация стиля</h2>
+                <p className="customize-subtitle">Выберите шрифт и задний фон, который подходит вам</p>
+              </div>
 
-            <div className="welcome-pills-preview">
-              <span className="welcome-pill-tag">YouTube 4K</span>
-              <span className="welcome-pill-tag">TikTok (Без знака)</span>
-              <span className="welcome-pill-tag">Twitch 60 FPS</span>
-              <span className="welcome-pill-tag">SoundCloud WAV</span>
+              {/* Font Chooser */}
+              <div className="customize-section">
+                <div className="customize-section-title">
+                  <Type size={15} />
+                  <span>Шрифт интерфейса</span>
+                </div>
+                <div className="customize-fonts-grid">
+                  {AVAILABLE_FONTS.map((font) => (
+                    <button
+                      key={font.id}
+                      className={`customize-font-card ${selectedFont === font.id ? 'active' : ''}`}
+                      onClick={() => setSelectedFont(font.id)}
+                      style={{ fontFamily: font.family }}
+                    >
+                      <span className="c-font-name">{font.name}</span>
+                      <span className="c-font-sample">Aa 123</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Background Chooser */}
+              <div className="customize-section">
+                <div className="customize-section-title">
+                  <ImageIcon size={15} />
+                  <span>Задний фон</span>
+                </div>
+                <div className="customize-bg-grid">
+                  <div 
+                    className={`customize-bg-thumb ${selectedBg === 'default' ? 'active' : ''}`}
+                    onClick={() => setSelectedBg('default')}
+                  >
+                    <div className="c-bg-preview default-bg">Тёмный</div>
+                    <span className="c-bg-name">По умолчанию</span>
+                  </div>
+                  {backgroundsList.slice(0, 5).map((bg) => (
+                    <div 
+                      key={bg.name}
+                      className={`customize-bg-thumb ${selectedBg === bg.name ? 'active' : ''}`}
+                      onClick={() => setSelectedBg(bg.name)}
+                    >
+                      <div className="c-bg-preview image-bg"><ImageIcon size={16} /></div>
+                      <span className="c-bg-name" title={bg.displayName}>{bg.displayName.slice(0, 12)}...</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button className="btn-welcome-finish" onClick={handleFinishOnboarding}>
+                <Check size={18} />
+                <span>Завершить и открыть OmniClip</span>
+              </button>
             </div>
-
-            <button className="btn-welcome-start" onClick={handleStartApp}>
-              <span>Открыть OmniClip</span>
-              <ArrowRight size={18} />
-            </button>
-          </div>
+          )}
         </div>
       )}
 
