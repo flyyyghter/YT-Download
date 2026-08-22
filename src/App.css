@@ -77,19 +77,12 @@ body {
   gap: 12px;
 }
 
-.logo-icon {
+.app-logo-img {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.icon-film {
-  color: #FFFFFF;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .app-title {
@@ -176,20 +169,20 @@ body {
   animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.welcome-logo-glow {
-  width: 60px;
-  height: 60px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.welcome-logo-wrapper {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   margin-bottom: 4px;
 }
 
-.welcome-logo-icon {
-  color: #FFFFFF;
+.welcome-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .welcome-title {

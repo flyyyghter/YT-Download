@@ -35,6 +35,7 @@ import {
   Sparkle,
   Image as ImageIcon 
 } from 'lucide-react';
+import logoImg from './assets/logo.png';
 
 const AVAILABLE_FONTS = [
   { id: 'Open Sans', name: 'Open Sans', subtitle: 'По умолчанию / Чистый гротеск', family: "'Open Sans', sans-serif" },
@@ -519,8 +520,8 @@ export default function App() {
       {showIntro && (
         <div className={`welcome-intro-screen ${introFading ? 'intro-fade-out' : ''}`} onClick={handleStartApp}>
           <div className="welcome-intro-card glass-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="welcome-logo-glow">
-              <Film className="welcome-logo-icon" size={48} />
+            <div className="welcome-logo-wrapper">
+              <img src={logoImg} alt="OmniClip" className="welcome-logo-img" />
             </div>
 
             <h1 className="welcome-title">Привет! Давайте начнем</h1>
@@ -546,9 +547,7 @@ export default function App() {
       {/* Top Navbar */}
       <header className="app-header">
         <div className="header-left">
-          <div className="logo-icon">
-            <Film className="icon-film" size={18} />
-          </div>
+          <img src={logoImg} alt="OmniClip" className="app-logo-img" />
           <div>
             <h1 className="app-title">OmniClip</h1>
           </div>
