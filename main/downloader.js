@@ -91,7 +91,7 @@ class Downloader {
    * Start downloading with preset or custom options
    */
   startDownload(options, onProgress, onComplete, onError) {
-    const { url, outputDir, preset, customHeight, downloadSubtitles, subLangs } = options;
+    const { url, outputDir, preset, customHeight, downloadSubtitles, subLangs, customTitle, timeRange } = options;
     const { ytDlpPath, ffmpegPath } = checkBinaries();
 
     // Default download directory: user's Downloads or specified outputDir
@@ -100,7 +100,15 @@ class Downloader {
       fs.mkdirSync(saveDir, { recursive: true });
     }
 
-    const outputTemplate = path.join(saveDir, '%(title)s.%(ext)s');
+    // Custom filename or YouTube title
+    let filenamePattern = '%(title)s.%(ext)s';
+    if (customTitle && customTitle.trim()) {
+      // Sanitize Windows invalid filename characters: \ / : * ? " < > |
+      const sanitized = customTitle.trim().replace(/[\\/:*?"<>|]/g, '_');
+      filenamePattern = `${sanitized}.%(ext)s`;
+    }
+
+    const outputTemplate = path.join(saveDir, filenamePattern);
 
     const args = [
       '--newline',
@@ -108,6 +116,14 @@ class Downloader {
       '--js-runtimes', 'node',
       '-o', outputTemplate
     ];
+
+    // Time Range Trimming (--download-sections)
+    if (timeRange && timeRange.enabled && (timeRange.start || timeRange.end)) {
+      const startTime = timeRange.start ? timeRange.start.trim() : '00:00:00';
+      const endTime = timeRange.end ? timeRange.end.trim() : '';
+      args.push('--download-sections', `*${startTime}-${endTime}`);
+      args.push('--force-keyframes-at-cuts');
+    }
 
     // Subtitles support (.SRT)
     if (downloadSubtitles) {

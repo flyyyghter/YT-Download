@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Download, 
   Clipboard, 
@@ -10,18 +10,25 @@ import {
   CheckCircle, 
   AlertCircle, 
   RefreshCw, 
-  XCircle,
-  FileVideo,
-  Layers,
-  Settings,
-  HardDrive,
-  Play,
-  X,
-  Sliders,
-  Type,
-  FileText,
-  Cpu,
-  Image as ImageIcon
+  XCircle, 
+  FileVideo, 
+  Layers, 
+  Settings, 
+  HardDrive, 
+  Play, 
+  X, 
+  Sliders, 
+  Type, 
+  FileText, 
+  Cpu, 
+  Scissors, 
+  Edit3, 
+  Volume2, 
+  VolumeX, 
+  Move, 
+  Check, 
+  Zap, 
+  Image as ImageIcon 
 } from 'lucide-react';
 
 const AVAILABLE_FONTS = [
@@ -31,6 +38,43 @@ const AVAILABLE_FONTS = [
   { id: 'Changa One', name: 'Changa One', subtitle: 'Массивный / Акцентный', family: "'Changa One', display" },
   { id: 'Tiny5', name: 'Tiny5', subtitle: 'Пиксельный / Ретро 8-бит', family: "'Tiny5', sans-serif" }
 ];
+
+// Audio Notification Chime via Web Audio API (zero external assets needed)
+function playSuccessSound() {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const ctx = new AudioContext();
+    const now = ctx.currentTime;
+
+    // Harmonic Chord Note 1
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(587.33, now); // D5
+    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.12); // A5
+    gain1.gain.setValueAtTime(0.22, now);
+    gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.55);
+
+    // Sparkle Note 2
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(1174.66, now + 0.08); // D6
+    gain2.gain.setValueAtTime(0.18, now + 0.08);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.08);
+    osc2.stop(now + 0.7);
+  } catch (e) {
+    // Ignore audio error if user hasn't interacted
+  }
+}
 
 export default function App() {
   const [url, setUrl] = useState('');
@@ -44,6 +88,15 @@ export default function App() {
   const [saveDir, setSaveDir] = useState('');
   const [downloadSubs, setDownloadSubs] = useState(false);
   const [subLang, setSubLang] = useState('ru,en');
+
+  // Feature 2: Time Trimming
+  const [trimEnabled, setTrimEnabled] = useState(false);
+  const [trimStart, setTrimStart] = useState('00:00');
+  const [trimEnd, setTrimEnd] = useState('');
+
+  // Feature 3: Custom Editable Filename
+  const [customTitle, setCustomTitle] = useState('');
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
   
   // Download State
   const [isDownloading, setIsDownloading] = useState(false);
@@ -62,14 +115,18 @@ export default function App() {
   // Download History
   const [history, setHistory] = useState([]);
 
-  // Appearance Settings State
+  // Appearance & Preferences State
   const [showSettings, setShowSettings] = useState(false);
   const [selectedFont, setSelectedFont] = useState(() => localStorage.getItem('yt_downloader_font') || 'Open Sans');
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('yt_downloader_sound') !== 'false');
+  const [autoPaste, setAutoPaste] = useState(() => localStorage.getItem('yt_downloader_autopaste') !== 'false');
   const [backgroundsList, setBackgroundsList] = useState([]);
   const [selectedBg, setSelectedBg] = useState(() => localStorage.getItem('yt_downloader_bg') || 'default');
   const [bgDataUrl, setBgDataUrl] = useState(null);
   const [bgOpacity, setBgOpacity] = useState(() => parseFloat(localStorage.getItem('yt_downloader_bg_opacity') || '0.75'));
   const [bgBlur, setBgBlur] = useState(() => parseInt(localStorage.getItem('yt_downloader_bg_blur') || '2', 10));
+
+  const lastClipboardUrl = useRef('');
 
   // Dynamic Font Application
   useEffect(() => {
@@ -77,6 +134,30 @@ export default function App() {
     document.documentElement.style.setProperty('--font-main', fontObj.family);
     localStorage.setItem('yt_downloader_font', selectedFont);
   }, [selectedFont]);
+
+  // Feature 4: Auto-Paste on Window Focus
+  useEffect(() => {
+    const handleWindowFocus = async () => {
+      if (!autoPaste || isDownloading) return;
+      if (window.electronAPI) {
+        try {
+          const text = await window.electronAPI.readClipboard();
+          if (text && (text.includes('youtube.com/') || text.includes('youtu.be/'))) {
+            if (text !== lastClipboardUrl.current && text !== url) {
+              lastClipboardUrl.current = text;
+              setUrl(text);
+              fetchVideoMetadata(text);
+            }
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+    };
+
+    window.addEventListener('focus', handleWindowFocus);
+    return () => window.removeEventListener('focus', handleWindowFocus);
+  }, [autoPaste, isDownloading, url]);
 
   // On Mount: check binaries, load backgrounds, and get engine version
   useEffect(() => {
@@ -94,12 +175,18 @@ export default function App() {
         setIsDownloading(false);
         setDownloadSuccess(data);
         setProgress(null);
+        
+        // Feature 1: Sound feedback on complete
+        if (soundEnabled) {
+          playSuccessSound();
+        }
+
         if (videoInfo) {
           setHistory(prev => [
             {
               id: Date.now(),
-              title: videoInfo.title,
-              preset,
+              title: customTitle || videoInfo.title,
+              preset: trimEnabled ? `${preset} (Фрагмент)` : preset,
               filePath: data.downloadedFilePath,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             },
@@ -130,7 +217,7 @@ export default function App() {
         unsubEngineProg();
       };
     }
-  }, [videoInfo, preset]);
+  }, [videoInfo, preset, customTitle, trimEnabled, soundEnabled]);
 
   // Load Background Image Data when selectedBg changes
   useEffect(() => {
@@ -220,6 +307,7 @@ export default function App() {
       const text = await window.electronAPI.readClipboard();
       if (text) {
         setUrl(text);
+        lastClipboardUrl.current = text;
         if (text.includes('youtube.com/') || text.includes('youtu.be/')) {
           fetchVideoMetadata(text);
         }
@@ -243,6 +331,12 @@ export default function App() {
       if (window.electronAPI) {
         const info = await window.electronAPI.getVideoInfo(cleanUrl);
         setVideoInfo(info);
+        setCustomTitle(info.title || '');
+        setIsEditingTitle(false);
+        setTrimEnabled(false);
+        setTrimStart('00:00');
+        setTrimEnd(info.durationString || '');
+
         if (info.has1080p) {
           setPreset('1080p');
         } else if (info.has4k) {
@@ -284,7 +378,13 @@ export default function App() {
           preset,
           customHeight: preset === 'custom' ? customHeight : null,
           downloadSubtitles: downloadSubs,
-          subLangs: subLang
+          subLangs: subLang,
+          customTitle: customTitle.trim() || videoInfo.title,
+          timeRange: {
+            enabled: trimEnabled,
+            start: trimStart,
+            end: trimEnd
+          }
         });
       }
     } catch (err) {
@@ -306,6 +406,14 @@ export default function App() {
   async function handleOpenFile(targetPath) {
     if (window.electronAPI && targetPath) {
       await window.electronAPI.openFolder(targetPath);
+    }
+  }
+
+  // Feature 1: Drag-and-drop file to external apps (Premiere/DaVinci/Explorer)
+  function handleDragStart(e, filePath) {
+    e.preventDefault();
+    if (window.electronAPI && filePath) {
+      window.electronAPI.startDrag(filePath);
     }
   }
 
@@ -345,7 +453,7 @@ export default function App() {
           <button 
             className="btn-settings" 
             onClick={() => setShowSettings(true)}
-            title="Настройки фона, шрифта и движка"
+            title="Настройки звука, оформления и ядра"
           >
             <Settings size={18} />
             <span>Настройки</span>
@@ -438,7 +546,43 @@ export default function App() {
             </div>
 
             <div className="video-details">
-              <h2 className="video-title" title={videoInfo.title}>{videoInfo.title}</h2>
+              {/* Feature 3: Editable Filename */}
+              <div className="title-edit-container">
+                {isEditingTitle ? (
+                  <div className="title-input-row">
+                    <input
+                      type="text"
+                      value={customTitle}
+                      onChange={(e) => setCustomTitle(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && setIsEditingTitle(false)}
+                      className="title-edit-input"
+                      placeholder="Имя файла..."
+                      autoFocus
+                    />
+                    <button 
+                      className="btn-title-save" 
+                      onClick={() => setIsEditingTitle(false)}
+                      title="Сохранить имя"
+                    >
+                      <Check size={16} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="title-display-row">
+                    <h2 className="video-title" title="Нажмите на карандаш, чтобы переименовать файл">
+                      {customTitle || videoInfo.title}
+                    </h2>
+                    <button 
+                      className="btn-title-edit" 
+                      onClick={() => setIsEditingTitle(true)}
+                      title="Изменить имя файла перед скачиванием"
+                    >
+                      <Edit3 size={15} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="video-meta">
                 <span className="uploader-name">👤 {videoInfo.uploader}</span>
                 {videoInfo.has4k && <span className="chip chip-gold">4K UHD</span>}
@@ -529,6 +673,63 @@ export default function App() {
                   </div>
                 )}
 
+                {/* Feature 2: Time Range Trimmer */}
+                <div className="trim-box">
+                  <div className="trim-header">
+                    <label className="trim-checkbox-label">
+                      <input 
+                        type="checkbox" 
+                        checked={trimEnabled}
+                        onChange={(e) => setTrimEnabled(e.target.checked)}
+                        disabled={isDownloading}
+                        className="trim-checkbox"
+                      />
+                      <Scissors size={16} className="trim-icon" />
+                      <span>Вырезать только фрагмент (Таймкоды)</span>
+                    </label>
+
+                    {trimEnabled && (
+                      <span className="trim-badge">⚡ Скачивание за секунды</span>
+                    )}
+                  </div>
+
+                  {trimEnabled && (
+                    <div className="trim-inputs-row animate-fade-in">
+                      <div className="trim-field">
+                        <label>От (Start):</label>
+                        <input 
+                          type="text" 
+                          value={trimStart} 
+                          onChange={(e) => setTrimStart(e.target.value)}
+                          placeholder="00:00"
+                          className="trim-input"
+                          disabled={isDownloading}
+                        />
+                      </div>
+
+                      <div className="trim-field">
+                        <label>До (End):</label>
+                        <input 
+                          type="text" 
+                          value={trimEnd} 
+                          onChange={(e) => setTrimEnd(e.target.value)}
+                          placeholder={videoInfo.durationString || "00:30"}
+                          className="trim-input"
+                          disabled={isDownloading}
+                        />
+                      </div>
+
+                      <button 
+                        className="btn-trim-helper" 
+                        onClick={() => { setTrimStart('00:00'); setTrimEnd('00:30'); }}
+                        title="Выбрать первые 30 секунд"
+                      >
+                        Первые 30с
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 {/* Subtitles Option */}
                 <div className="subtitles-box">
                   <label className="subtitles-checkbox-label">
@@ -578,7 +779,7 @@ export default function App() {
                 {!isDownloading && !downloadSuccess && (
                   <button className="btn-download" onClick={handleStartDownload}>
                     <Download size={22} />
-                    <span>Скачать видео</span>
+                    <span>{trimEnabled ? 'Скачать фрагмент клипа' : 'Скачать видео'}</span>
                   </button>
                 )}
 
@@ -613,7 +814,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Success State */}
+                {/* Success State with Feature 1: Drag-out */}
                 {downloadSuccess && (
                   <div className="success-banner animate-fade-in">
                     <div className="success-header">
@@ -624,13 +825,24 @@ export default function App() {
                       </div>
                     </div>
 
+                    {/* Drag-and-drop Card */}
+                    <div 
+                      className="drag-out-card"
+                      draggable="true"
+                      onDragStart={(e) => handleDragStart(e, downloadSuccess.downloadedFilePath)}
+                      title="Зажмите и перетащите файл прямо на таймлайн Premiere Pro, DaVinci или в папку"
+                    >
+                      <Move size={18} className="drag-icon" />
+                      <span>Зажмите и перетащите в видеоредактор (Drag-to-Timeline)</span>
+                    </div>
+
                     <div className="success-actions">
                       <button 
                         className="btn btn-primary"
                         onClick={() => handleOpenFile(downloadSuccess.downloadedFilePath || downloadSuccess.saveDir)}
                       >
                         <FolderOpen size={18} />
-                        <span>Показать файл в проводнике</span>
+                        <span>Показать в проводнике</span>
                       </button>
                       
                       <button 
@@ -647,7 +859,7 @@ export default function App() {
           </section>
         )}
 
-        {/* Recent History / Quick Open */}
+        {/* Recent History / Quick Open with Drag-and-drop */}
         {history.length > 0 && (
           <section className="history-section glass-panel">
             <div className="history-title">
@@ -656,8 +868,15 @@ export default function App() {
             </div>
             <div className="history-list">
               {history.map((item) => (
-                <div key={item.id} className="history-item">
+                <div 
+                  key={item.id} 
+                  className="history-item"
+                  draggable="true"
+                  onDragStart={(e) => handleDragStart(e, item.filePath)}
+                  title="Зажмите для перетаскивания в монтажную программу"
+                >
                   <div className="history-info">
+                    <Move size={14} className="history-drag-hint" />
                     <span className="history-name">{item.title}</span>
                     <span className="history-badge">{item.preset}</span>
                     <span className="history-time">{item.time}</span>
@@ -691,6 +910,56 @@ export default function App() {
             </div>
 
             <div className="modal-body">
+              {/* Features & Preferences Section */}
+              <div className="settings-section">
+                <div className="settings-section-title">
+                  <Zap size={16} />
+                  <span>Поведение и удобство</span>
+                </div>
+
+                <div className="settings-toggles-grid">
+                  {/* Sound FX Toggle */}
+                  <label className="toggle-setting-card">
+                    <input 
+                      type="checkbox" 
+                      checked={soundEnabled}
+                      onChange={(e) => {
+                        setSoundEnabled(e.target.checked);
+                        localStorage.setItem('yt_downloader_sound', e.target.checked.toString());
+                      }}
+                      className="setting-checkbox"
+                    />
+                    <div className="toggle-setting-text">
+                      <div className="toggle-setting-title">
+                        {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                        <span>Звуковой сигнал при завершении</span>
+                      </div>
+                      <span className="toggle-setting-desc">Приятный двухтональный колокольчик после скачивания</span>
+                    </div>
+                  </label>
+
+                  {/* Auto-Paste Toggle */}
+                  <label className="toggle-setting-card">
+                    <input 
+                      type="checkbox" 
+                      checked={autoPaste}
+                      onChange={(e) => {
+                        setAutoPaste(e.target.checked);
+                        localStorage.setItem('yt_downloader_autopaste', e.target.checked.toString());
+                      }}
+                      className="setting-checkbox"
+                    />
+                    <div className="toggle-setting-text">
+                      <div className="toggle-setting-title">
+                        <Clipboard size={16} />
+                        <span>Авто-захват ссылки при открытии окна</span>
+                      </div>
+                      <span className="toggle-setting-desc">Автоматически подгружать видео из буфера обмена (Alt+Tab)</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
               {/* Engine Auto-Update Section */}
               <div className="settings-section">
                 <div className="settings-section-title">

@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   cancelDownload: () => ipcRenderer.invoke('cancel-download'),
   selectFolder: () => ipcRenderer.invoke('select-folder'),
   openFolder: (folderPath) => ipcRenderer.invoke('open-folder', folderPath),
+  startDrag: (filePath) => ipcRenderer.send('start-drag', filePath),
   readClipboard: () => ipcRenderer.invoke('read-clipboard'),
   checkBinaries: () => ipcRenderer.invoke('check-binaries'),
   installBinaries: () => ipcRenderer.invoke('install-binaries'),

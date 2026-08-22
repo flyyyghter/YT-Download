@@ -210,6 +210,17 @@ ipcMain.handle('open-folder', async (event, targetPath) => {
   return true;
 });
 
+// Native Drag-Out support (drag downloaded file straight into video editors / Premiere / DaVinci)
+ipcMain.on('start-drag', (event, filePath) => {
+  if (filePath && fs.existsSync(filePath)) {
+    const icon = getAppIconPath() || path.join(__dirname, '..', 'build', 'icon.png');
+    event.sender.startDrag({
+      file: filePath,
+      icon: icon
+    });
+  }
+});
+
 // Read clipboard
 ipcMain.handle('read-clipboard', async () => {
   const text = clipboard.readText().trim();
