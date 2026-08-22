@@ -241,13 +241,15 @@ body {
 
 /* Step 2: Customize Card */
 .welcome-customize-card {
-  max-width: 560px;
+  max-width: 580px;
   width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 32px 26px;
+  padding: 28px 24px;
   background: rgba(14, 16, 22, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
@@ -342,18 +344,22 @@ body {
   color: var(--text-muted);
 }
 
+/* 3-Column Scrollable Background Grid */
 .customize-bg-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .customize-bg-thumb {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
-  padding: 4px;
+  padding: 5px;
   background: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: 6px;
@@ -366,17 +372,19 @@ body {
 
 .customize-bg-thumb.active {
   border-color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .c-bg-preview {
   aspect-ratio: 16/9;
-  border-radius: 3px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   overflow: hidden;
+  background: #08090C;
 }
 
 .c-bg-preview.default-bg {
@@ -384,13 +392,17 @@ body {
   color: var(--text-muted);
 }
 
-.c-bg-preview.image-bg {
-  background: #151923;
-  color: var(--text-secondary);
+.c-bg-thumb-img,
+.bg-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
 }
 
 .c-bg-name {
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
   text-align: center;
   white-space: nowrap;
@@ -399,8 +411,25 @@ body {
   font-family: var(--font-mono);
 }
 
+/* Live Opacity & Blur Controls */
+.customize-adjustments-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.customize-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .btn-welcome-finish {
-  margin-top: 6px;
+  margin-top: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -415,6 +444,7 @@ body {
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .btn-welcome-finish:hover {

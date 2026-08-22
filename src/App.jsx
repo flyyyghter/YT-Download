@@ -169,6 +169,7 @@ export default function App() {
   const [autoPaste, setAutoPaste] = useState(() => localStorage.getItem('yt_downloader_autopaste') !== 'false');
   const [backgroundsList, setBackgroundsList] = useState([]);
   const [selectedBg, setSelectedBg] = useState(() => localStorage.getItem('yt_downloader_bg') || 'default');
+  const [bgThumbnails, setBgThumbnails] = useState({});
   const [bgDataUrl, setBgDataUrl] = useState(null);
   const [bgOpacity, setBgOpacity] = useState(() => parseFloat(localStorage.getItem('yt_downloader_bg_opacity') || '0.75'));
   const [bgBlur, setBgBlur] = useState(() => parseInt(localStorage.getItem('yt_downloader_bg_blur') || '2', 10));
@@ -268,17 +269,17 @@ export default function App() {
               platform: videoInfo.platform || activePlatform,
               preset: trimEnabled ? `${preset} (Фрагмент)` : preset,
               filePath: data.downloadedFilePath,
-              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             },
-            ...prev
+            ...prev.slice(0, 19)
           ]);
         }
       });
 
       const unsubError = window.electronAPI.onDownloadError((err) => {
         setIsDownloading(false);
+        setError(err.message || 'Ошибка скачивания');
         setProgress(null);
-        setError(err.message || 'Ошибка при скачивании');
       });
 
       const unsubBinProg = window.electronAPI.onBinaryInstallProgress((prog) => {
@@ -299,14 +300,18 @@ export default function App() {
     }
   }, [videoInfo, preset, customTitle, trimEnabled, soundEnabled, activePlatform]);
 
-  // Load Background Image Data
+  // Handle Background Image Data
   useEffect(() => {
-    if (selectedBg === 'default' || !selectedBg) {
+    if (selectedBg === 'default') {
       setBgDataUrl(null);
       localStorage.setItem('yt_downloader_bg', 'default');
       return;
     }
-
+    if (bgThumbnails[selectedBg]) {
+      setBgDataUrl(bgThumbnails[selectedBg]);
+      localStorage.setItem('yt_downloader_bg', selectedBg);
+      return;
+    }
     if (window.electronAPI) {
       window.electronAPI.getBackgroundImageData(selectedBg).then((data) => {
         if (data) {
@@ -315,12 +320,23 @@ export default function App() {
         }
       });
     }
-  }, [selectedBg]);
+  }, [selectedBg, bgThumbnails]);
 
   async function loadBackgroundsList() {
     if (window.electronAPI) {
       const list = await window.electronAPI.getBackgrounds();
       setBackgroundsList(list);
+      
+      const thumbsMap = {};
+      for (const bg of list) {
+        try {
+          const data = await window.electronAPI.getBackgroundImageData(bg.name);
+          if (data) {
+            thumbsMap[bg.name] = data;
+          }
+        } catch (e) {}
+      }
+      setBgThumbnails(thumbsMap);
       
       const saved = localStorage.getItem('yt_downloader_bg');
       if (saved && saved !== 'default') {
@@ -588,7 +604,7 @@ export default function App() {
               <div className="customize-section">
                 <div className="customize-section-title">
                   <ImageIcon size={15} />
-                  <span>Задний фон</span>
+                  <span>Задний фон приложения</span>
                 </div>
                 <div className="customize-bg-grid">
                   <div 
@@ -598,18 +614,69 @@ export default function App() {
                     <div className="c-bg-preview default-bg">Тёмный</div>
                     <span className="c-bg-name">По умолчанию</span>
                   </div>
-                  {backgroundsList.slice(0, 5).map((bg) => (
+                  {backgroundsList.map((bg) => (
                     <div 
                       key={bg.name}
                       className={`customize-bg-thumb ${selectedBg === bg.name ? 'active' : ''}`}
                       onClick={() => setSelectedBg(bg.name)}
                     >
-                      <div className="c-bg-preview image-bg"><ImageIcon size={16} /></div>
-                      <span className="c-bg-name" title={bg.displayName}>{bg.displayName.slice(0, 12)}...</span>
+                      <div className="c-bg-preview">
+                        {bgThumbnails[bg.name] ? (
+                          <img src={bgThumbnails[bg.name]} alt={bg.displayName} className="c-bg-thumb-img" />
+                        ) : (
+                          <ImageIcon size={16} />
+                        )}
+                      </div>
+                      <span className="c-bg-name" title={bg.displayName}>{bg.displayName}</span>
                     </div>
                   ))}
                 </div>
               </div>
+
+              {/* Adjustments (Opacity & Blur) if Background Image Selected */}
+              {selectedBg !== 'default' && (
+                <div className="customize-adjustments-box animate-fade-in">
+                  <div className="customize-slider-group">
+                    <div className="customize-section-title">
+                      <Sliders size={13} />
+                      <span>Затемнение фона ({Math.round(bgOpacity * 100)}%)</span>
+                    </div>
+                    <input 
+                      type="range" 
+                      min="0.2" 
+                      max="0.95" 
+                      step="0.05"
+                      value={bgOpacity}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setBgOpacity(val);
+                        localStorage.setItem('yt_downloader_bg_opacity', val.toString());
+                      }}
+                      className="settings-slider"
+                    />
+                  </div>
+
+                  <div className="customize-slider-group">
+                    <div className="customize-section-title">
+                      <Sliders size={13} />
+                      <span>Размытие фона ({bgBlur}px)</span>
+                    </div>
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="15" 
+                      step="1"
+                      value={bgBlur}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        setBgBlur(val);
+                        localStorage.setItem('yt_downloader_bg_blur', val.toString());
+                      }}
+                      className="settings-slider"
+                    />
+                  </div>
+                </div>
+              )}
 
               <button className="btn-welcome-finish" onClick={handleFinishOnboarding}>
                 <Check size={18} />
@@ -1305,8 +1372,12 @@ export default function App() {
                       className={`bg-thumb-card ${selectedBg === bg.name ? 'active' : ''}`}
                       onClick={() => setSelectedBg(bg.name)}
                     >
-                      <div className="bg-thumb-preview image-preview-stub">
-                        <ImageIcon size={20} />
+                      <div className="bg-thumb-preview">
+                        {bgThumbnails[bg.name] ? (
+                          <img src={bgThumbnails[bg.name]} alt={bg.displayName} className="bg-thumb-img" />
+                        ) : (
+                          <ImageIcon size={20} />
+                        )}
                       </div>
                       <span className="bg-thumb-name" title={bg.displayName}>
                         {bg.displayName.length > 18 ? bg.displayName.slice(0, 15) + '...' : bg.displayName}
