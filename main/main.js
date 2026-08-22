@@ -221,11 +221,18 @@ ipcMain.on('start-drag', (event, filePath) => {
   }
 });
 
-// Read clipboard
+// Read clipboard (support YouTube, TikTok, Twitch, SoundCloud)
 ipcMain.handle('read-clipboard', async () => {
   const text = clipboard.readText().trim();
-  // Check if it looks like a YouTube URL
-  if (text.includes('youtube.com/') || text.includes('youtu.be/')) {
+  const validDomains = [
+    'youtube.com/', 'youtu.be/',
+    'tiktok.com/', 'vt.tiktok.com/',
+    'twitch.tv/', 'clips.twitch.tv/',
+    'soundcloud.com/'
+  ];
+  
+  const isSupported = validDomains.some(domain => text.includes(domain));
+  if (isSupported) {
     return text;
   }
   return text;

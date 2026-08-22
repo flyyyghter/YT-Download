@@ -149,18 +149,196 @@ body {
   gap: 12px;
 }
 
-/* Main Area */
-.app-main {
-  position: relative;
-  z-index: 10;
-  flex: 1;
-  max-width: 920px;
+/* Screen 1: Welcome Intro Screen */
+.welcome-intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 42, 84, 0.15), rgba(11, 14, 20, 0.96) 70%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 20px;
+}
+
+.intro-fade-out {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.welcome-intro-card {
+  max-width: 540px;
   width: 100%;
-  margin: 0 auto;
-  padding: 24px;
+  text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  align-items: center;
+  gap: 18px;
+  padding: 42px 32px;
+  background: rgba(18, 23, 35, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 42, 84, 0.2);
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.welcome-logo-glow {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #FF2A54 0%, #00E5FF 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 30px rgba(255, 42, 84, 0.4);
+  margin-bottom: 4px;
+}
+
+.welcome-logo-icon {
+  color: white;
+}
+
+.welcome-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, #FFFFFF 30%, #CBD5E1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.welcome-subtitle {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-width: 440px;
+}
+
+.welcome-pills-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.welcome-pill-tag {
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tag-yt { border-color: rgba(255, 42, 84, 0.4); color: #FF6685; }
+.tag-tt { border-color: rgba(0, 242, 254, 0.4); color: #00F2FE; }
+.tag-tw { border-color: rgba(145, 70, 255, 0.4); color: #B388FF; }
+.tag-sc { border-color: rgba(255, 85, 0, 0.4); color: #FF8533; }
+
+.btn-welcome-start {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 34px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #FF2A54 0%, #FF6685 100%);
+  color: #FFF;
+  font-family: var(--font-main);
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(255, 42, 84, 0.4);
+  transition: all 0.25s;
+}
+
+.btn-welcome-start:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 30px rgba(255, 42, 84, 0.6);
+}
+
+/* Capsule Pill Platform Switcher (as in screenshot) */
+.platform-switcher-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.pill-toggle-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 580px;
+  height: 52px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+  padding: 4px;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 8px 28px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.pill-slider-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
+  z-index: 1;
+}
+
+.pill-toggle-btn {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.25s ease;
+  border-radius: 9999px;
+}
+
+.pill-toggle-btn:hover {
+  color: var(--text-primary);
+}
+
+.pill-toggle-btn.active {
+  color: #FFFFFF;
+  font-weight: 700;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+}
+
+.pill-icon {
+  transition: transform 0.25s ease;
+}
+
+.pill-toggle-btn.active .pill-icon {
+  transform: scale(1.15);
 }
 
 /* Glass Panels */
@@ -442,6 +620,40 @@ body {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+.chip-platform {
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+.chip-platform.tag-youtube {
+  background: rgba(255, 42, 84, 0.18);
+  color: #FF6685;
+  border: 1px solid rgba(255, 42, 84, 0.35);
+}
+
+.chip-platform.tag-tiktok {
+  background: rgba(0, 242, 254, 0.15);
+  color: #00F2FE;
+  border: 1px solid rgba(0, 242, 254, 0.35);
+}
+
+.chip-platform.tag-twitch {
+  background: rgba(145, 70, 255, 0.18);
+  color: #B388FF;
+  border: 1px solid rgba(145, 70, 255, 0.35);
+}
+
+.chip-platform.tag-soundcloud {
+  background: rgba(255, 85, 0, 0.18);
+  color: #FF8533;
+  border: 1px solid rgba(255, 85, 0, 0.35);
+}
+
+.vertical-thumb {
+  max-width: 180px !important;
+  aspect-ratio: 9/16 !important;
 }
 
 .chip-gold {
@@ -1033,12 +1245,24 @@ body {
 .history-badge {
   font-size: 0.72rem;
   padding: 2px 6px;
-  background: rgba(255, 42, 84, 0.18);
-  color: var(--primary);
   border-radius: 4px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.history-badge.tag-youtube { background: rgba(255, 42, 84, 0.18); color: #FF6685; }
+.history-badge.tag-tiktok { background: rgba(0, 242, 254, 0.15); color: #00F2FE; }
+.history-badge.tag-twitch { background: rgba(145, 70, 255, 0.18); color: #B388FF; }
+.history-badge.tag-soundcloud { background: rgba(255, 85, 0, 0.18); color: #FF8533; }
+
+.history-preset {
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  border-radius: 4px;
+  font-family: var(--font-mono);
 }
 
 .history-time {

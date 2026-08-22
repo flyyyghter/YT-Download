@@ -28,6 +28,11 @@ import {
   Move, 
   Check, 
   Zap, 
+  Radio, 
+  Tv, 
+  Video, 
+  ArrowRight,
+  Sparkle,
   Image as ImageIcon 
 } from 'lucide-react';
 
@@ -39,7 +44,42 @@ const AVAILABLE_FONTS = [
   { id: 'Tiny5', name: 'Tiny5', subtitle: 'Пиксельный / Ретро 8-бит', family: "'Tiny5', sans-serif" }
 ];
 
-// Audio Notification Chime via Web Audio API (zero external assets needed)
+const PLATFORMS = [
+  {
+    id: 'youtube',
+    name: 'YouTube',
+    accent: '#FF2A54',
+    accentGlow: 'rgba(255, 42, 84, 0.35)',
+    placeholder: 'Вставьте ссылку на YouTube (видео, Shorts, плейлист)...',
+    icon: (props) => <Video {...props} />
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok',
+    accent: '#00F2FE',
+    accentGlow: 'rgba(0, 242, 254, 0.35)',
+    placeholder: 'Вставьте ссылку на TikTok (скачивание БЕЗ водяного знака)...',
+    icon: (props) => <Music {...props} />
+  },
+  {
+    id: 'twitch',
+    name: 'Twitch',
+    accent: '#9146FF',
+    accentGlow: 'rgba(145, 70, 255, 0.35)',
+    placeholder: 'Вставьте ссылку на Twitch (клип, запись стрима VOD)...',
+    icon: (props) => <Tv {...props} />
+  },
+  {
+    id: 'soundcloud',
+    name: 'SoundCloud',
+    accent: '#FF5500',
+    accentGlow: 'rgba(255, 85, 0, 0.35)',
+    placeholder: 'Вставьте ссылку на SoundCloud (трек, сэмпл, плейлист)...',
+    icon: (props) => <Radio {...props} />
+  }
+];
+
+// Audio Notification Chime via Web Audio API
 function playSuccessSound() {
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -47,12 +87,11 @@ function playSuccessSound() {
     const ctx = new AudioContext();
     const now = ctx.currentTime;
 
-    // Harmonic Chord Note 1
     const osc1 = ctx.createOscillator();
     const gain1 = ctx.createGain();
     osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(587.33, now); // D5
-    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.12); // A5
+    osc1.frequency.setValueAtTime(587.33, now);
+    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.12);
     gain1.gain.setValueAtTime(0.22, now);
     gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
     osc1.connect(gain1);
@@ -60,41 +99,47 @@ function playSuccessSound() {
     osc1.start(now);
     osc1.stop(now + 0.55);
 
-    // Sparkle Note 2
     const osc2 = ctx.createOscillator();
     const gain2 = ctx.createGain();
     osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(1174.66, now + 0.08); // D6
+    osc2.frequency.setValueAtTime(1174.66, now + 0.08);
     gain2.gain.setValueAtTime(0.18, now + 0.08);
     gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
     osc2.connect(gain2);
     gain2.connect(ctx.destination);
     osc2.start(now + 0.08);
     osc2.stop(now + 0.7);
-  } catch (e) {
-    // Ignore audio error if user hasn't interacted
-  }
+  } catch (e) {}
 }
 
 export default function App() {
+  // Screen 1: Welcome Intro State
+  const [showIntro, setShowIntro] = useState(() => {
+    return !sessionStorage.getItem('intro_seen');
+  });
+  const [introFading, setIntroFading] = useState(false);
+
+  // Active Platform Tab
+  const [activePlatform, setActivePlatform] = useState('youtube');
+
   const [url, setUrl] = useState('');
   const [loadingInfo, setLoadingInfo] = useState(false);
   const [videoInfo, setVideoInfo] = useState(null);
   const [error, setError] = useState(null);
   
   // Settings & Presets
-  const [preset, setPreset] = useState('1080p'); // '1080p', '4k', 'best', 'audio-wav', 'audio-mp3', 'custom'
+  const [preset, setPreset] = useState('1080p');
   const [customHeight, setCustomHeight] = useState('1080');
   const [saveDir, setSaveDir] = useState('');
   const [downloadSubs, setDownloadSubs] = useState(false);
   const [subLang, setSubLang] = useState('ru,en');
 
-  // Feature 2: Time Trimming
+  // Time Trimming
   const [trimEnabled, setTrimEnabled] = useState(false);
   const [trimStart, setTrimStart] = useState('00:00');
   const [trimEnd, setTrimEnd] = useState('');
 
-  // Feature 3: Custom Editable Filename
+  // Custom Editable Filename
   const [customTitle, setCustomTitle] = useState('');
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   
@@ -128,6 +173,15 @@ export default function App() {
 
   const lastClipboardUrl = useRef('');
 
+  // Intro transition
+  const handleStartApp = () => {
+    setIntroFading(true);
+    setTimeout(() => {
+      setShowIntro(false);
+      sessionStorage.setItem('intro_seen', 'true');
+    }, 600);
+  };
+
   // Dynamic Font Application
   useEffect(() => {
     const fontObj = AVAILABLE_FONTS.find(f => f.id === selectedFont) || AVAILABLE_FONTS[0];
@@ -135,29 +189,43 @@ export default function App() {
     localStorage.setItem('yt_downloader_font', selectedFont);
   }, [selectedFont]);
 
-  // Feature 4: Auto-Paste on Window Focus
+  // Auto-detect platform from URL string
+  function detectPlatformFromUrl(rawUrl) {
+    const low = rawUrl.toLowerCase();
+    if (low.includes('tiktok.com')) return 'tiktok';
+    if (low.includes('twitch.tv')) return 'twitch';
+    if (low.includes('soundcloud.com')) return 'soundcloud';
+    if (low.includes('youtube.com') || low.includes('youtu.be')) return 'youtube';
+    return activePlatform;
+  }
+
+  // Auto-Paste on Window Focus
   useEffect(() => {
     const handleWindowFocus = async () => {
-      if (!autoPaste || isDownloading) return;
+      if (!autoPaste || isDownloading || showIntro) return;
       if (window.electronAPI) {
         try {
           const text = await window.electronAPI.readClipboard();
-          if (text && (text.includes('youtube.com/') || text.includes('youtu.be/'))) {
-            if (text !== lastClipboardUrl.current && text !== url) {
+          if (text) {
+            const detected = detectPlatformFromUrl(text);
+            const isSupported = text.includes('youtube.com/') || text.includes('youtu.be/') || 
+                                text.includes('tiktok.com/') || text.includes('twitch.tv/') || 
+                                text.includes('soundcloud.com/');
+            
+            if (isSupported && text !== lastClipboardUrl.current && text !== url) {
               lastClipboardUrl.current = text;
               setUrl(text);
-              fetchVideoMetadata(text);
+              setActivePlatform(detected);
+              fetchVideoMetadata(text, detected);
             }
           }
-        } catch (e) {
-          // ignore
-        }
+        } catch (e) {}
       }
     };
 
     window.addEventListener('focus', handleWindowFocus);
     return () => window.removeEventListener('focus', handleWindowFocus);
-  }, [autoPaste, isDownloading, url]);
+  }, [autoPaste, isDownloading, url, activePlatform, showIntro]);
 
   // On Mount: check binaries, load backgrounds, and get engine version
   useEffect(() => {
@@ -176,7 +244,6 @@ export default function App() {
         setDownloadSuccess(data);
         setProgress(null);
         
-        // Feature 1: Sound feedback on complete
         if (soundEnabled) {
           playSuccessSound();
         }
@@ -186,6 +253,7 @@ export default function App() {
             {
               id: Date.now(),
               title: customTitle || videoInfo.title,
+              platform: videoInfo.platform || activePlatform,
               preset: trimEnabled ? `${preset} (Фрагмент)` : preset,
               filePath: data.downloadedFilePath,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -217,9 +285,9 @@ export default function App() {
         unsubEngineProg();
       };
     }
-  }, [videoInfo, preset, customTitle, trimEnabled, soundEnabled]);
+  }, [videoInfo, preset, customTitle, trimEnabled, soundEnabled, activePlatform]);
 
-  // Load Background Image Data when selectedBg changes
+  // Load Background Image Data
   useEffect(() => {
     if (selectedBg === 'default' || !selectedBg) {
       setBgDataUrl(null);
@@ -260,9 +328,7 @@ export default function App() {
       if (!status.ytDlp || !status.ffmpeg) {
         autoInstallBinaries();
       }
-    } catch (err) {
-      console.error('Binary check failed:', err);
-    }
+    } catch (err) {}
   }
 
   async function autoInstallBinaries() {
@@ -272,7 +338,7 @@ export default function App() {
       const status = await window.electronAPI.installBinaries();
       setBinStatus(status);
     } catch (err) {
-      setError('Не удалось загрузить вспомогательные модули (yt-dlp/ffmpeg). Проверьте интернет-соединение.');
+      setError('Не удалось загрузить модули yt-dlp/ffmpeg. Проверьте интернет.');
     } finally {
       setInstallingBins(false);
       setInstallProgress('');
@@ -308,18 +374,18 @@ export default function App() {
       if (text) {
         setUrl(text);
         lastClipboardUrl.current = text;
-        if (text.includes('youtube.com/') || text.includes('youtu.be/')) {
-          fetchVideoMetadata(text);
-        }
+        const detected = detectPlatformFromUrl(text);
+        setActivePlatform(detected);
+        fetchVideoMetadata(text, detected);
       }
     }
   }
 
-  // Fetch video metadata
-  async function fetchVideoMetadata(targetUrl = url) {
+  // Fetch video/audio metadata
+  async function fetchVideoMetadata(targetUrl = url, platform = activePlatform) {
     const cleanUrl = targetUrl.trim();
     if (!cleanUrl) {
-      setError('Пожалуйста, вставьте ссылку на YouTube');
+      setError('Пожалуйста, вставьте ссылку');
       return;
     }
 
@@ -337,7 +403,14 @@ export default function App() {
         setTrimStart('00:00');
         setTrimEnd(info.durationString || '');
 
-        if (info.has1080p) {
+        if (info.platform) {
+          setActivePlatform(info.platform);
+        }
+
+        // Auto select best preset based on platform
+        if (info.platform === 'soundcloud') {
+          setPreset('audio-wav');
+        } else if (info.has1080p) {
           setPreset('1080p');
         } else if (info.has4k) {
           setPreset('4k');
@@ -346,7 +419,7 @@ export default function App() {
         }
       }
     } catch (err) {
-      setError(err.message || 'Ошибка загрузки информации о видео');
+      setError(err.message || 'Ошибка загрузки информации о медиафайле');
     } finally {
       setLoadingInfo(false);
     }
@@ -409,7 +482,7 @@ export default function App() {
     }
   }
 
-  // Feature 1: Drag-and-drop file to external apps (Premiere/DaVinci/Explorer)
+  // Drag-and-drop file to external apps (Premiere/DaVinci/Explorer)
   function handleDragStart(e, filePath) {
     e.preventDefault();
     if (window.electronAPI && filePath) {
@@ -417,7 +490,11 @@ export default function App() {
     }
   }
 
-  // Background style calculation
+  // Active Platform Config
+  const currentPlatformObj = PLATFORMS.find(p => p.id === activePlatform) || PLATFORMS[0];
+  const activeIndex = PLATFORMS.findIndex(p => p.id === activePlatform);
+
+  // Background style
   const containerStyle = bgDataUrl ? {
     backgroundImage: `url("${bgDataUrl}")`,
     backgroundSize: 'cover',
@@ -438,6 +515,34 @@ export default function App() {
         />
       )}
 
+      {/* Screen 1: Welcome Intro Screen */}
+      {showIntro && (
+        <div className={`welcome-intro-screen ${introFading ? 'intro-fade-out' : ''}`} onClick={handleStartApp}>
+          <div className="welcome-intro-card glass-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="welcome-logo-glow">
+              <Film className="welcome-logo-icon" size={48} />
+            </div>
+
+            <h1 className="welcome-title">Привет! Давайте начнем</h1>
+            <p className="welcome-subtitle">
+              Скачивание медиа с <strong>YouTube</strong>, <strong>TikTok</strong>, <strong>Twitch</strong> и <strong>SoundCloud</strong> в 1 клик
+            </p>
+
+            <div className="welcome-pills-preview">
+              <span className="welcome-pill-tag tag-yt">🔴 YouTube 4K</span>
+              <span className="welcome-pill-tag tag-tt">🩵 TikTok Без знака</span>
+              <span className="welcome-pill-tag tag-tw">🟣 Twitch 60 FPS</span>
+              <span className="welcome-pill-tag tag-sc">🟠 SoundCloud WAV</span>
+            </div>
+
+            <button className="btn-welcome-start" onClick={handleStartApp}>
+              <span>Перейти в приложение</span>
+              <ArrowRight size={20} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Navbar */}
       <header className="app-header">
         <div className="header-left">
@@ -445,7 +550,7 @@ export default function App() {
             <Film className="icon-film" />
           </div>
           <div>
-            <h1 className="app-title">YT Downloader</h1>
+            <h1 className="app-title">MediaDrop</h1>
           </div>
         </div>
 
@@ -473,13 +578,48 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="app-main">
+        {/* The Capsule Pill Platform Switcher (as in screenshot) */}
+        <section className="platform-switcher-container">
+          <div className="pill-toggle-wrapper">
+            {/* Smooth Sliding Capsule Indicator */}
+            <div 
+              className="pill-slider-indicator"
+              style={{
+                width: `calc(100% / ${PLATFORMS.length})`,
+                transform: `translateX(${activeIndex * 100}%)`,
+                boxShadow: `0 0 20px ${currentPlatformObj.accentGlow}`
+              }}
+            />
+
+            {PLATFORMS.map((plat) => {
+              const Icon = plat.icon;
+              const isActive = activePlatform === plat.id;
+              return (
+                <button
+                  key={plat.id}
+                  className={`pill-toggle-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => {
+                    setActivePlatform(plat.id);
+                    setUrl('');
+                    setVideoInfo(null);
+                    setError(null);
+                  }}
+                >
+                  <Icon size={17} className="pill-icon" />
+                  <span className="pill-label">{plat.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Input Bar */}
         <section className="input-section glass-panel">
           <div className="input-row">
             <div className="input-wrapper">
               <input
                 type="text"
-                placeholder="Вставьте ссылку на YouTube (видео, Shorts, музыку)..."
+                placeholder={currentPlatformObj.placeholder}
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchVideoMetadata()}
@@ -507,6 +647,10 @@ export default function App() {
               className="btn btn-primary" 
               onClick={() => fetchVideoMetadata()} 
               disabled={loadingInfo || isDownloading || !url.trim()}
+              style={{
+                background: `linear-gradient(135deg, ${currentPlatformObj.accent} 0%, #B3002B 100%)`,
+                boxShadow: `0 4px 14px ${currentPlatformObj.accentGlow}`
+              }}
             >
               {loadingInfo ? (
                 <>
@@ -531,10 +675,10 @@ export default function App() {
           </div>
         )}
 
-        {/* Video Card Preview */}
+        {/* Video / Audio Card Preview */}
         {videoInfo && (
           <section className="video-card glass-panel animate-fade-in">
-            <div className="video-thumb-container">
+            <div className={`video-thumb-container ${videoInfo.isVertical ? 'vertical-thumb' : ''}`}>
               {videoInfo.thumbnail ? (
                 <img src={videoInfo.thumbnail} alt="Thumbnail" className="video-thumbnail" />
               ) : (
@@ -546,7 +690,7 @@ export default function App() {
             </div>
 
             <div className="video-details">
-              {/* Feature 3: Editable Filename */}
+              {/* Editable Filename */}
               <div className="title-edit-container">
                 {isEditingTitle ? (
                   <div className="title-input-row">
@@ -585,10 +729,17 @@ export default function App() {
 
               <div className="video-meta">
                 <span className="uploader-name">👤 {videoInfo.uploader}</span>
+                
+                {/* Platform Badge */}
+                <span className={`chip chip-platform tag-${videoInfo.platform || activePlatform}`}>
+                  {videoInfo.platform === 'soundcloud' ? '🟠 SoundCloud' :
+                   videoInfo.platform === 'tiktok' ? '🩵 TikTok (Clean)' :
+                   videoInfo.platform === 'twitch' ? '🟣 Twitch' : '🔴 YouTube'}
+                </span>
+
                 {videoInfo.has4k && <span className="chip chip-gold">4K UHD</span>}
                 {videoInfo.has1080p && <span className="chip chip-blue">1080p FHD</span>}
                 {videoInfo.hasSubtitles && <span className="chip chip-green">Субтитры</span>}
-                <span className="chip chip-dark">MP4 / MKV / WAV</span>
               </div>
 
               {/* Presets Selection */}
@@ -599,57 +750,88 @@ export default function App() {
                 </div>
                 
                 <div className="presets-grid">
-                  <button
-                    className={`preset-btn ${preset === '1080p' ? 'active' : ''}`}
-                    onClick={() => setPreset('1080p')}
-                    disabled={isDownloading}
-                  >
-                    <Film size={16} />
-                    <div className="preset-text">
-                      <span className="preset-name">Full HD 1080p</span>
-                      <span className="preset-desc">MP4 (H.264) для монтажа</span>
-                    </div>
-                  </button>
+                  {/* Presets for Audio Only (SoundCloud) vs Video Platforms */}
+                  {videoInfo.platform === 'soundcloud' ? (
+                    <>
+                      <button
+                        className={`preset-btn ${preset === 'audio-wav' ? 'active' : ''}`}
+                        onClick={() => setPreset('audio-wav')}
+                        disabled={isDownloading}
+                      >
+                        <Music size={16} />
+                        <div className="preset-text">
+                          <span className="preset-name">WAV Audio (Lossless)</span>
+                          <span className="preset-desc">Студийное качество без сжатия</span>
+                        </div>
+                      </button>
 
-                  <button
-                    className={`preset-btn ${preset === '4k' ? 'active' : ''}`}
-                    onClick={() => setPreset('4k')}
-                    disabled={isDownloading}
-                  >
-                    <Sparkles size={16} />
-                    <div className="preset-text">
-                      <span className="preset-name">4K / Best Video</span>
-                      <span className="preset-desc">Максимальное качество</span>
-                    </div>
-                  </button>
+                      <button
+                        className={`preset-btn ${preset === 'audio-mp3' ? 'active' : ''}`}
+                        onClick={() => setPreset('audio-mp3')}
+                        disabled={isDownloading}
+                      >
+                        <Music size={16} />
+                        <div className="preset-text">
+                          <span className="preset-name">MP3 320 kbps (HQ)</span>
+                          <span className="preset-desc">С официальной обложкой</span>
+                        </div>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className={`preset-btn ${preset === '1080p' ? 'active' : ''}`}
+                        onClick={() => setPreset('1080p')}
+                        disabled={isDownloading}
+                      >
+                        <Film size={16} />
+                        <div className="preset-text">
+                          <span className="preset-name">Full HD 1080p</span>
+                          <span className="preset-desc">MP4 (H.264) для монтажа</span>
+                        </div>
+                      </button>
 
-                  <button
-                    className={`preset-btn ${preset === 'audio-wav' ? 'active' : ''}`}
-                    onClick={() => setPreset('audio-wav')}
-                    disabled={isDownloading}
-                  >
-                    <Music size={16} />
-                    <div className="preset-text">
-                      <span className="preset-name">WAV Audio</span>
-                      <span className="preset-desc">Чистый звук без сжатия</span>
-                    </div>
-                  </button>
+                      <button
+                        className={`preset-btn ${preset === '4k' ? 'active' : ''}`}
+                        onClick={() => setPreset('4k')}
+                        disabled={isDownloading}
+                      >
+                        <Sparkles size={16} />
+                        <div className="preset-text">
+                          <span className="preset-name">{videoInfo.platform === 'tiktok' ? 'Max Video HD' : '4K / Best Video'}</span>
+                          <span className="preset-desc">Максимальное качество</span>
+                        </div>
+                      </button>
 
-                  <button
-                    className={`preset-btn ${preset === 'audio-mp3' ? 'active' : ''}`}
-                    onClick={() => setPreset('audio-mp3')}
-                    disabled={isDownloading}
-                  >
-                    <Music size={16} />
-                    <div className="preset-text">
-                      <span className="preset-name">MP3 320 kbps</span>
-                      <span className="preset-desc">Музыка и сэмплы</span>
-                    </div>
-                  </button>
+                      <button
+                        className={`preset-btn ${preset === 'audio-wav' ? 'active' : ''}`}
+                        onClick={() => setPreset('audio-wav')}
+                        disabled={isDownloading}
+                      >
+                        <Music size={16} />
+                        <div className="preset-text">
+                          <span className="preset-name">WAV Audio</span>
+                          <span className="preset-desc">Чистый звук без сжатия</span>
+                        </div>
+                      </button>
+
+                      <button
+                        className={`preset-btn ${preset === 'audio-mp3' ? 'active' : ''}`}
+                        onClick={() => setPreset('audio-mp3')}
+                        disabled={isDownloading}
+                      >
+                        <Music size={16} />
+                        <div className="preset-text">
+                          <span className="preset-name">MP3 320 kbps</span>
+                          <span className="preset-desc">Музыка и сэмплы</span>
+                        </div>
+                      </button>
+                    </>
+                  )}
                 </div>
 
-                {/* Custom Resolution Option */}
-                {videoInfo.availableHeights && videoInfo.availableHeights.length > 0 && (
+                {/* Custom Resolution Option (for video) */}
+                {videoInfo.platform !== 'soundcloud' && videoInfo.availableHeights && videoInfo.availableHeights.length > 0 && (
                   <div className="custom-res-row">
                     <label className="custom-res-label">
                       <input 
@@ -673,7 +855,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Feature 2: Time Range Trimmer */}
+                {/* Time Range Trimmer */}
                 <div className="trim-box">
                   <div className="trim-header">
                     <label className="trim-checkbox-label">
@@ -730,34 +912,36 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Subtitles Option */}
-                <div className="subtitles-box">
-                  <label className="subtitles-checkbox-label">
-                    <input 
-                      type="checkbox" 
-                      checked={downloadSubs}
-                      onChange={(e) => setDownloadSubs(e.target.checked)}
-                      disabled={isDownloading}
-                      className="subtitles-checkbox"
-                    />
-                    <FileText size={16} className="subtitles-icon" />
-                    <span>Скачать субтитры отдельным файлом (.SRT)</span>
-                  </label>
+                {/* Subtitles Option (for YouTube/Twitch) */}
+                {videoInfo.hasSubtitles && (
+                  <div className="subtitles-box">
+                    <label className="subtitles-checkbox-label">
+                      <input 
+                        type="checkbox" 
+                        checked={downloadSubs}
+                        onChange={(e) => setDownloadSubs(e.target.checked)}
+                        disabled={isDownloading}
+                        className="subtitles-checkbox"
+                      />
+                      <FileText size={16} className="subtitles-icon" />
+                      <span>Скачать субтитры отдельным файлом (.SRT)</span>
+                    </label>
 
-                  {downloadSubs && (
-                    <select 
-                      value={subLang}
-                      onChange={(e) => setSubLang(e.target.value)}
-                      disabled={isDownloading}
-                      className="sub-lang-select"
-                    >
-                      <option value="ru,en">Русские + Английские (авто)</option>
-                      <option value="ru">Только русский (ru)</option>
-                      <option value="en">Только английский (en)</option>
-                      <option value="all">Все доступные языки</option>
-                    </select>
-                  )}
-                </div>
+                    {downloadSubs && (
+                      <select 
+                        value={subLang}
+                        onChange={(e) => setSubLang(e.target.value)}
+                        disabled={isDownloading}
+                        className="sub-lang-select"
+                      >
+                        <option value="ru,en">Русские + Английские (авто)</option>
+                        <option value="ru">Только русский (ru)</option>
+                        <option value="en">Только английский (en)</option>
+                        <option value="all">Все доступные языки</option>
+                      </select>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Destination Folder Bar */}
@@ -777,9 +961,16 @@ export default function App() {
               {/* Download Action / Progress Section */}
               <div className="action-area">
                 {!isDownloading && !downloadSuccess && (
-                  <button className="btn-download" onClick={handleStartDownload}>
+                  <button 
+                    className="btn-download" 
+                    onClick={handleStartDownload}
+                    style={{
+                      background: `linear-gradient(135deg, ${currentPlatformObj.accent} 0%, #1A2234 100%)`,
+                      boxShadow: `0 6px 20px ${currentPlatformObj.accentGlow}`
+                    }}
+                  >
                     <Download size={22} />
-                    <span>{trimEnabled ? 'Скачать фрагмент клипа' : 'Скачать видео'}</span>
+                    <span>{trimEnabled ? 'Скачать фрагмент' : videoInfo.platform === 'soundcloud' ? 'Скачать трек' : 'Скачать медиа'}</span>
                   </button>
                 )}
 
@@ -788,7 +979,7 @@ export default function App() {
                   <div className="progress-card">
                     <div className="progress-top">
                       <span className="progress-stage">
-                        {progress?.stage === 'merging' ? '⚙️ Склейка видео + аудио (FFmpeg)...' : '⚡ Скачивание потоков...'}
+                        {progress?.stage === 'merging' ? '⚙️ Склейка потоков (FFmpeg)...' : '⚡ Скачивание медиа...'}
                       </span>
                       <span className="progress-percent">
                         {progress?.percent ? `${progress.percent}%` : '0%'}
@@ -798,7 +989,10 @@ export default function App() {
                     <div className="progress-bar-bg">
                       <div 
                         className="progress-bar-fill" 
-                        style={{ width: `${progress?.percent || 5}%` }}
+                        style={{ 
+                          width: `${progress?.percent || 5}%`,
+                          background: `linear-gradient(90deg, ${currentPlatformObj.accent}, #00E5FF)`
+                        }}
                       ></div>
                     </div>
 
@@ -814,14 +1008,14 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Success State with Feature 1: Drag-out */}
+                {/* Success State with Drag-out */}
                 {downloadSuccess && (
                   <div className="success-banner animate-fade-in">
                     <div className="success-header">
                       <CheckCircle size={24} className="success-icon" />
                       <div>
-                        <strong>Файл успешно сохранён!</strong>
-                        <p>Видео собрано в выбранном качестве и готово к использованию.</p>
+                        <strong>Медиафайл успешно сохранён!</strong>
+                        <p>Готово к работе в монтажке или прослушиванию.</p>
                       </div>
                     </div>
 
@@ -859,7 +1053,7 @@ export default function App() {
           </section>
         )}
 
-        {/* Recent History / Quick Open with Drag-and-drop */}
+        {/* Recent History / Quick Open */}
         {history.length > 0 && (
           <section className="history-section glass-panel">
             <div className="history-title">
@@ -878,7 +1072,8 @@ export default function App() {
                   <div className="history-info">
                     <Move size={14} className="history-drag-hint" />
                     <span className="history-name">{item.title}</span>
-                    <span className="history-badge">{item.preset}</span>
+                    <span className={`history-badge tag-${item.platform || 'youtube'}`}>{item.platform || 'YT'}</span>
+                    <span className="history-preset">{item.preset}</span>
                     <span className="history-time">{item.time}</span>
                   </div>
                   <button 

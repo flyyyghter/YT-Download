@@ -47,19 +47,24 @@ class Downloader {
             const availableHeights = Array.from(new Set(
               videoFormats
                 .map(f => f.height)
-                .filter(h => h && h >= 144)
-            )).sort((a, b) => b - a);
+            // Platform detection
+            let platform = 'youtube';
+            const extractor = (raw.extractor || raw.extractor_key || '').toLowerCase();
+            const lowUrl = url.toLowerCase();
+            if (extractor.includes('tiktok') || lowUrl.includes('tiktok.com')) {
+              platform = 'tiktok';
+            } else if (extractor.includes('twitch') || lowUrl.includes('twitch.tv')) {
+              platform = 'twitch';
+            } else if (extractor.includes('soundcloud') || lowUrl.includes('soundcloud.com')) {
+              platform = 'soundcloud';
+            }
 
-            // Extract available subtitles
-            const subs = raw.subtitles || {};
-            const autoSubs = raw.automatic_captions || {};
-            const availableSubLangs = Array.from(new Set([
-              ...Object.keys(subs),
-              ...Object.keys(autoSubs)
-            ])).slice(0, 15);
+            const isVertical = platform === 'tiktok' || lowUrl.includes('/shorts/') || (raw.width && raw.height && raw.height > raw.width);
 
             const result = {
               id: raw.id,
+              platform,
+              isVertical: !!isVertical,
               title: raw.title,
               thumbnail: raw.thumbnail || (raw.thumbnails && raw.thumbnails.length ? raw.thumbnails[raw.thumbnails.length - 1].url : ''),
               duration: raw.duration, // in seconds
