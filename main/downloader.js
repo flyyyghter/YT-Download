@@ -201,9 +201,17 @@ class Downloader {
         args.push('-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4] / bv*+ba/b', '--merge-output-format', 'mp4');
     }
 
+    args.push('--encoding', 'utf-8');
     args.push(url);
 
-    this.currentProcess = spawn(ytDlpPath, args);
+    this.currentProcess = spawn(ytDlpPath, args, {
+      env: {
+        ...process.env,
+        PYTHONIOENCODING: 'utf-8',
+        PYTHONUTF8: '1'
+      }
+    });
+
     let downloadedFilePath = '';
 
     this.currentProcess.stdout.on('data', (data) => {
@@ -233,11 +241,13 @@ class Downloader {
         });
       }
 
-      // Check for audio extraction stage
-      if (line.includes('[ExtractAudio]') || line.includes('Destination:')) {
-        const destMatch = line.match(/Destination:\s*(.+)/i) || line.match(/Merging formats into "(.+)"/i);
+      // Check for destination path
+      if (line.includes('Destination:') || line.includes('Merging formats into') || line.includes('[ExtractAudio]')) {
+        const destMatch = line.match(/Destination:\s*(.+)/i) || 
+                          line.match(/Merging formats into "(.+)"/i) ||
+                          line.match(/Destination audio:\s*(.+)/i);
         if (destMatch && destMatch[1]) {
-          downloadedFilePath = destMatch[1].trim();
+          downloadedFilePath = destMatch[1].trim().replace(/^"|"$/g, '');
         }
       }
     });
@@ -249,6 +259,28 @@ class Downloader {
     this.currentProcess.on('close', (code) => {
       this.currentProcess = null;
       if (code === 0) {
+        // Bulletproof check: verify if downloadedFilePath exists or find latest modified file in saveDir
+        if (!downloadedFilePath || !fs.existsSync(downloadedFilePath)) {
+          try {
+            const files = fs.readdirSync(saveDir);
+            let newestFile = null;
+            let newestMtime = 0;
+            for (const f of files) {
+              const fullPath = path.join(saveDir, f);
+              const stat = fs.statSync(fullPath);
+              if (stat.isFile() && stat.mtimeMs > newestMtime) {
+                newestMtime = stat.mtimeMs;
+                newestFile = fullPath;
+              }
+            }
+            if (newestFile && (Date.now() - newestMtime < 120000)) {
+              downloadedFilePath = newestFile;
+            }
+          } catch (e) {
+            console.error('Error finding recent file:', e);
+          }
+        }
+
         onComplete({
           success: true,
           saveDir,
