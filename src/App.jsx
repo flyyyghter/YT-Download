@@ -114,8 +114,11 @@ function playSuccessSound() {
 }
 
 export default function App() {
-  // First Run Onboarding State (Always show for testing)
-  const [onboardingStep, setOnboardingStep] = useState('welcome');
+  // First Run Onboarding State (Step 1: 'welcome' -> Step 2: 'customize' -> 'done')
+  const [onboardingStep, setOnboardingStep] = useState(() => {
+    const completed = localStorage.getItem('omniclip_onboarding_done');
+    return completed === 'true' ? 'done' : 'welcome';
+  });
   const [onboardingFading, setOnboardingFading] = useState(false);
 
   // Active Platform Tab

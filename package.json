@@ -1,6 +1,6 @@
 {
   "name": "omniclip",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Minimalist High-Speed Media Downloader for YouTube, TikTok, Twitch & SoundCloud",
   "main": "main/main.js",
   "type": "commonjs",
@@ -74,10 +74,10 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "OmniClip",
-      "artifactName": "OmniClip-Setup-v1.2.exe"
+      "artifactName": "OmniClip-Setup-v1.3.exe"
     },
     "portable": {
-      "artifactName": "OmniClip-Portable-v1.2.exe"
+      "artifactName": "OmniClip-Portable-v1.3.exe"
     }
   }
 }
