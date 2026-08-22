@@ -19,6 +19,8 @@ import {
   X,
   Sliders,
   Type,
+  FileText,
+  Cpu,
   Image as ImageIcon
 } from 'lucide-react';
 
@@ -40,6 +42,8 @@ export default function App() {
   const [preset, setPreset] = useState('1080p'); // '1080p', '4k', 'best', 'audio-wav', 'audio-mp3', 'custom'
   const [customHeight, setCustomHeight] = useState('1080');
   const [saveDir, setSaveDir] = useState('');
+  const [downloadSubs, setDownloadSubs] = useState(false);
+  const [subLang, setSubLang] = useState('ru,en');
   
   // Download State
   const [isDownloading, setIsDownloading] = useState(false);
@@ -50,6 +54,10 @@ export default function App() {
   const [binStatus, setBinStatus] = useState(null);
   const [installingBins, setInstallingBins] = useState(false);
   const [installProgress, setInstallProgress] = useState('');
+  const [engineVersion, setEngineVersion] = useState('');
+  const [updatingEngine, setUpdatingEngine] = useState(false);
+  const [engineProgress, setEngineProgress] = useState(null);
+  const [engineMessage, setEngineMessage] = useState('');
 
   // Download History
   const [history, setHistory] = useState([]);
@@ -70,13 +78,14 @@ export default function App() {
     localStorage.setItem('yt_downloader_font', selectedFont);
   }, [selectedFont]);
 
-  // On Mount: check binaries and load backgrounds
+  // On Mount: check binaries, load backgrounds, and get engine version
   useEffect(() => {
     checkSystemBinaries();
     loadBackgroundsList();
 
-    // Set up Electron IPC listeners
     if (window.electronAPI) {
+      window.electronAPI.getEngineVersion().then(ver => setEngineVersion(ver));
+
       const unsubProgress = window.electronAPI.onDownloadProgress((data) => {
         setProgress(data);
       });
@@ -109,11 +118,16 @@ export default function App() {
         setInstallProgress(`${prog.statusText}`);
       });
 
+      const unsubEngineProg = window.electronAPI.onEngineUpdateProgress((prog) => {
+        setEngineProgress(prog.percent);
+      });
+
       return () => {
         unsubProgress();
         unsubComplete();
         unsubError();
         unsubBinProg();
+        unsubEngineProg();
       };
     }
   }, [videoInfo, preset]);
@@ -175,6 +189,27 @@ export default function App() {
     } finally {
       setInstallingBins(false);
       setInstallProgress('');
+    }
+  }
+
+  // Update yt-dlp core
+  async function handleUpdateEngine() {
+    if (!window.electronAPI) return;
+    setUpdatingEngine(true);
+    setEngineMessage('');
+    try {
+      const res = await window.electronAPI.updateEngine();
+      if (res.success) {
+        setEngineVersion(res.version);
+        setEngineMessage(`Ядро yt-dlp успешно обновлено до версии ${res.version}`);
+      } else {
+        setEngineMessage(`Ошибка при обновлении: ${res.error}`);
+      }
+    } catch (err) {
+      setEngineMessage(`Ошибка: ${err.message}`);
+    } finally {
+      setUpdatingEngine(false);
+      setEngineProgress(null);
     }
   }
 
@@ -247,7 +282,9 @@ export default function App() {
           url: url.trim(),
           outputDir: saveDir,
           preset,
-          customHeight: preset === 'custom' ? customHeight : null
+          customHeight: preset === 'custom' ? customHeight : null,
+          downloadSubtitles: downloadSubs,
+          subLangs: subLang
         });
       }
     } catch (err) {
@@ -308,7 +345,7 @@ export default function App() {
           <button 
             className="btn-settings" 
             onClick={() => setShowSettings(true)}
-            title="Настройки фона и шрифта"
+            title="Настройки фона, шрифта и движка"
           >
             <Settings size={18} />
             <span>Настройки</span>
@@ -406,6 +443,7 @@ export default function App() {
                 <span className="uploader-name">👤 {videoInfo.uploader}</span>
                 {videoInfo.has4k && <span className="chip chip-gold">4K UHD</span>}
                 {videoInfo.has1080p && <span className="chip chip-blue">1080p FHD</span>}
+                {videoInfo.hasSubtitles && <span className="chip chip-green">Субтитры</span>}
                 <span className="chip chip-dark">MP4 / MKV / WAV</span>
               </div>
 
@@ -490,6 +528,35 @@ export default function App() {
                     </select>
                   </div>
                 )}
+
+                {/* Subtitles Option */}
+                <div className="subtitles-box">
+                  <label className="subtitles-checkbox-label">
+                    <input 
+                      type="checkbox" 
+                      checked={downloadSubs}
+                      onChange={(e) => setDownloadSubs(e.target.checked)}
+                      disabled={isDownloading}
+                      className="subtitles-checkbox"
+                    />
+                    <FileText size={16} className="subtitles-icon" />
+                    <span>Скачать субтитры отдельным файлом (.SRT)</span>
+                  </label>
+
+                  {downloadSubs && (
+                    <select 
+                      value={subLang}
+                      onChange={(e) => setSubLang(e.target.value)}
+                      disabled={isDownloading}
+                      className="sub-lang-select"
+                    >
+                      <option value="ru,en">Русские + Английские (авто)</option>
+                      <option value="ru">Только русский (ru)</option>
+                      <option value="en">Только английский (en)</option>
+                      <option value="all">Все доступные языки</option>
+                    </select>
+                  )}
+                </div>
               </div>
 
               {/* Destination Folder Bar */}
@@ -616,7 +683,7 @@ export default function App() {
             <div className="modal-header">
               <div className="modal-title-row">
                 <Sliders size={20} className="modal-icon" />
-                <h2>Настройки оформления</h2>
+                <h2>Настройки приложения</h2>
               </div>
               <button className="btn-close-modal" onClick={() => setShowSettings(false)}>
                 <X size={18} />
@@ -624,6 +691,37 @@ export default function App() {
             </div>
 
             <div className="modal-body">
+              {/* Engine Auto-Update Section */}
+              <div className="settings-section">
+                <div className="settings-section-title">
+                  <Cpu size={16} />
+                  <span>Движок загрузки (yt-dlp Core)</span>
+                </div>
+
+                <div className="engine-card">
+                  <div className="engine-info">
+                    <span className="engine-label">Версия ядра:</span>
+                    <span className="engine-ver-badge">{engineVersion || 'Проверка...'}</span>
+                  </div>
+
+                  <button 
+                    className="btn btn-secondary btn-update-engine" 
+                    onClick={handleUpdateEngine}
+                    disabled={updatingEngine}
+                  >
+                    <RefreshCw className={updatingEngine ? 'spin' : ''} size={15} />
+                    <span>{updatingEngine ? `Обновление (${engineProgress || 0}%)...` : 'Обновить ядро yt-dlp'}</span>
+                  </button>
+                </div>
+
+                {engineMessage && (
+                  <div className="engine-msg-box animate-fade-in">
+                    <CheckCircle size={15} />
+                    <span>{engineMessage}</span>
+                  </div>
+                )}
+              </div>
+
               {/* Font Selection Section */}
               <div className="settings-section">
                 <div className="settings-section-title">

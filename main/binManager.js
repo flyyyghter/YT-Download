@@ -41,15 +41,34 @@ function getFfmpegPath() {
   return 'ffmpeg';
 }
 
+function getYtDlpVersion() {
+  return new Promise((resolve) => {
+    const ytPath = getYtDlpPath();
+    const proc = spawn(ytPath, ['--version']);
+    let output = '';
+
+    proc.stdout.on('data', (d) => { output += d.toString(); });
+    proc.on('close', (code) => {
+      if (code === 0 && output.trim()) {
+        resolve(output.trim());
+      } else {
+        resolve('Неизвестно');
+      }
+    });
+    proc.on('error', () => resolve('Не установлен'));
+  });
+}
+
 function checkBinaries() {
   ensureBinDir();
-  const localYtDlp = path.join(BIN_DIR, 'yt-dlp.exe');
-  const localFfmpeg = path.join(BIN_DIR, 'ffmpeg.exe');
+  const dir = getBinDir();
+  const localYtDlp = path.join(dir, 'yt-dlp.exe');
+  const localFfmpeg = path.join(dir, 'ffmpeg.exe');
 
   return {
     ytDlp: fs.existsSync(localYtDlp),
     ffmpeg: fs.existsSync(localFfmpeg),
-    binDir: BIN_DIR,
+    binDir: dir,
     ytDlpPath: getYtDlpPath(),
     ffmpegPath: getFfmpegPath()
   };
@@ -160,11 +179,40 @@ async function downloadFfmpeg(onProgress) {
   });
 }
 
+/**
+ * Updates yt-dlp.exe to the latest GitHub release
+ */
+async function updateYtDlp(onProgress) {
+  const dir = getBinDir();
+  const tempDest = path.join(dir, 'yt-dlp_temp.exe');
+  const targetDest = path.join(dir, 'yt-dlp.exe');
+  const url = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
+
+  await downloadFile(url, tempDest, onProgress);
+
+  // Replace old binary with new binary
+  if (fs.existsSync(tempDest)) {
+    if (fs.existsSync(targetDest)) {
+      try {
+        fs.unlinkSync(targetDest);
+      } catch (e) {
+        // If file is busy, rename first
+        fs.renameSync(targetDest, path.join(dir, `yt-dlp_old_${Date.now()}.exe`));
+      }
+    }
+    fs.renameSync(tempDest, targetDest);
+  }
+
+  return getYtDlpVersion();
+}
+
 module.exports = {
   checkBinaries,
   downloadYtDlp,
   downloadFfmpeg,
   getYtDlpPath,
   getFfmpegPath,
+  getYtDlpVersion,
+  updateYtDlp,
   BIN_DIR
 };

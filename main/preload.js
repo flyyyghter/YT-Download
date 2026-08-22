@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   installBinaries: () => ipcRenderer.invoke('install-binaries'),
   getBackgrounds: () => ipcRenderer.invoke('get-backgrounds'),
   getBackgroundImageData: (fileName) => ipcRenderer.invoke('get-background-image-data', fileName),
+  getEngineVersion: () => ipcRenderer.invoke('get-engine-version'),
+  updateEngine: () => ipcRenderer.invoke('update-engine'),
 
   // Event listeners
   onDownloadProgress: (callback) => {
@@ -32,5 +34,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     const handler = (event, data) => callback(data);
     ipcRenderer.on('binary-install-progress', handler);
     return () => ipcRenderer.removeListener('binary-install-progress', handler);
+  },
+  onEngineUpdateProgress: (callback) => {
+    const handler = (event, data) => callback(data);
+    ipcRenderer.on('engine-update-progress', handler);
+    return () => ipcRenderer.removeListener('engine-update-progress', handler);
   }
 });

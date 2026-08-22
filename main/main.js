@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, clipboard } = require('elect
 const path = require('path');
 const fs = require('fs');
 const downloader = require('./downloader');
-const { checkBinaries, downloadYtDlp, downloadFfmpeg } = require('./binManager');
+const { checkBinaries, downloadYtDlp, downloadFfmpeg, getYtDlpVersion, updateYtDlp } = require('./binManager');
 
 let mainWindow = null;
 
@@ -77,6 +77,25 @@ app.on('window-all-closed', () => {
 // Check binaries status
 ipcMain.handle('check-binaries', async () => {
   return checkBinaries();
+});
+
+// Get installed engine (yt-dlp) version
+ipcMain.handle('get-engine-version', async () => {
+  return await getYtDlpVersion();
+});
+
+// Update engine (yt-dlp) to latest version
+ipcMain.handle('update-engine', async (event) => {
+  try {
+    const newVersion = await updateYtDlp((prog) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('engine-update-progress', prog);
+      }
+    });
+    return { success: true, version: newVersion };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 });
 
 // Install missing binaries (yt-dlp and ffmpeg)

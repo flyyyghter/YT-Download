@@ -50,6 +50,14 @@ class Downloader {
                 .filter(h => h && h >= 144)
             )).sort((a, b) => b - a);
 
+            // Extract available subtitles
+            const subs = raw.subtitles || {};
+            const autoSubs = raw.automatic_captions || {};
+            const availableSubLangs = Array.from(new Set([
+              ...Object.keys(subs),
+              ...Object.keys(autoSubs)
+            ])).slice(0, 15);
+
             const result = {
               id: raw.id,
               title: raw.title,
@@ -59,6 +67,8 @@ class Downloader {
               uploader: raw.uploader || raw.channel || 'Unknown',
               viewCount: raw.view_count,
               availableHeights,
+              availableSubLangs,
+              hasSubtitles: availableSubLangs.length > 0,
               webpageUrl: raw.webpage_url || url,
               has4k: availableHeights.some(h => h >= 2160),
               has1080p: availableHeights.some(h => h >= 1080)
@@ -81,7 +91,7 @@ class Downloader {
    * Start downloading with preset or custom options
    */
   startDownload(options, onProgress, onComplete, onError) {
-    const { url, outputDir, preset, customHeight } = options;
+    const { url, outputDir, preset, customHeight, downloadSubtitles, subLangs } = options;
     const { ytDlpPath, ffmpegPath } = checkBinaries();
 
     // Default download directory: user's Downloads or specified outputDir
@@ -98,6 +108,17 @@ class Downloader {
       '--js-runtimes', 'node',
       '-o', outputTemplate
     ];
+
+    // Subtitles support (.SRT)
+    if (downloadSubtitles) {
+      args.push('--write-subs', '--write-auto-subs');
+      if (subLangs && subLangs !== 'all') {
+        args.push('--sub-langs', `${subLangs}.*`);
+      } else {
+        args.push('--sub-langs', 'ru.*,en.*');
+      }
+      args.push('--convert-subs', 'srt');
+    }
 
     // Include FFmpeg location if present in bin/
     const localFfmpeg = path.join(BIN_DIR, 'ffmpeg.exe');
