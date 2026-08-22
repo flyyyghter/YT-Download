@@ -73,11 +73,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "YT Downloader",
-      "artifactName": "YT-Downloader-Setup-v1.1.exe"
+      "shortcutName": "OmniClip",
+      "artifactName": "OmniClip-Setup-v1.2.exe"
     },
     "portable": {
-      "artifactName": "YT-Downloader-Portable-v1.1.exe"
+      "artifactName": "OmniClip-Portable-v1.2.exe"
     }
   }
 }
