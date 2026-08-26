@@ -45,6 +45,19 @@ const AVAILABLE_FONTS = [
   { id: 'Tiny5', name: 'Tiny5', subtitle: 'Пиксельный / Ретро 8-бит', family: "'Tiny5', sans-serif" }
 ];
 
+const APP_MODES = [
+  {
+    id: 'download',
+    name: 'Download',
+    icon: Download
+  },
+  {
+    id: 'shortscut',
+    name: 'ShortsCut',
+    icon: Scissors
+  }
+];
+
 const PLATFORMS = [
   {
     id: 'youtube',
@@ -121,7 +134,10 @@ export default function App() {
   });
   const [onboardingFading, setOnboardingFading] = useState(false);
 
-  // Active Platform Tab
+  // App Mode ('download' | 'shortscut')
+  const [appMode, setAppMode] = useState('download');
+
+  // Active Platform (auto-detected or fallback)
   const [activePlatform, setActivePlatform] = useState('youtube');
 
   const [url, setUrl] = useState('');
@@ -518,9 +534,9 @@ export default function App() {
     }
   }
 
-  // Active Platform Config
+  // Mode & Platform Config
+  const activeModeIndex = APP_MODES.findIndex(m => m.id === appMode);
   const currentPlatformObj = PLATFORMS.find(p => p.id === activePlatform) || PLATFORMS[0];
-  const activeIndex = PLATFORMS.findIndex(p => p.id === activePlatform);
 
   // Background style
   const containerStyle = bgDataUrl ? {
@@ -720,89 +736,106 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="app-main">
-        {/* The Capsule Pill Platform Switcher */}
+        {/* Mode Switcher: Download vs ShortsCut */}
         <section className="platform-switcher-container">
-          <div className="pill-toggle-wrapper">
+          <div className="pill-toggle-wrapper mode-pill-wrapper">
             {/* Smooth Sliding Capsule Indicator */}
             <div 
               className="pill-slider-indicator"
               style={{
-                width: `calc(100% / ${PLATFORMS.length})`,
-                transform: `translateX(${activeIndex * 100}%)`
+                width: `calc(100% / ${APP_MODES.length})`,
+                transform: `translateX(${activeModeIndex * 100}%)`
               }}
             />
 
-            {PLATFORMS.map((plat) => {
-              const Icon = plat.icon;
-              const isActive = activePlatform === plat.id;
+            {APP_MODES.map((mode) => {
+              const Icon = mode.icon;
+              const isActive = appMode === mode.id;
               return (
                 <button
-                  key={plat.id}
+                  key={mode.id}
                   className={`pill-toggle-btn ${isActive ? 'active' : ''}`}
-                  onClick={() => {
-                    setActivePlatform(plat.id);
-                    setUrl('');
-                    setVideoInfo(null);
-                    setError(null);
-                  }}
+                  onClick={() => setAppMode(mode.id)}
                 >
-                  <Icon size={15} className="pill-icon" />
-                  <span className="pill-label">{plat.name}</span>
+                  <Icon size={16} className="pill-icon" />
+                  <span className="pill-label">{mode.name}</span>
+                  {mode.id === 'shortscut' && <span className="mode-pill-badge">BETA</span>}
                 </button>
               );
             })}
           </div>
         </section>
 
-        {/* Input Bar */}
-        <section className="input-section glass-panel">
-          <div className="input-row">
-            <div className="input-wrapper">
-              <input
-                type="text"
-                placeholder={currentPlatformObj.placeholder}
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && fetchVideoMetadata()}
-                disabled={isDownloading}
-                className="url-input"
-              />
-              {url && (
-                <button className="btn-clear" onClick={() => { setUrl(''); setVideoInfo(null); }}>
-                  <XCircle size={16} />
+        {/* MODE 1: DOWNLOAD */}
+        {appMode === 'download' && (
+          <>
+            {/* Input Bar */}
+            <section className="input-section glass-panel animate-fade-in">
+              <div className="supported-platforms-bar">
+                <span className="supported-title">Поддерживаются 4 площадки:</span>
+                <div className="supported-chips">
+                  <span className={`platform-chip ${activePlatform === 'youtube' && videoInfo ? 'active-chip' : ''}`}>
+                    <Video size={13} /> YouTube
+                  </span>
+                  <span className={`platform-chip ${activePlatform === 'tiktok' && videoInfo ? 'active-chip' : ''}`}>
+                    <Music size={13} /> TikTok
+                  </span>
+                  <span className={`platform-chip ${activePlatform === 'twitch' && videoInfo ? 'active-chip' : ''}`}>
+                    <Tv size={13} /> Twitch
+                  </span>
+                  <span className={`platform-chip ${activePlatform === 'soundcloud' && videoInfo ? 'active-chip' : ''}`}>
+                    <Radio size={13} /> SoundCloud
+                  </span>
+                </div>
+              </div>
+
+              <div className="input-row">
+                <div className="input-wrapper">
+                  <input
+                    type="text"
+                    placeholder="Вставьте ссылку (YouTube, TikTok, Twitch, SoundCloud)..."
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && fetchVideoMetadata()}
+                    disabled={isDownloading}
+                    className="url-input"
+                  />
+                  {url && (
+                    <button className="btn-clear" onClick={() => { setUrl(''); setVideoInfo(null); }}>
+                      <XCircle size={16} />
+                    </button>
+                  )}
+                </div>
+
+                <button 
+                  className="btn btn-secondary" 
+                  onClick={handlePaste}
+                  disabled={isDownloading}
+                  title="Вставить из буфера обмена"
+                >
+                  <Clipboard size={16} />
+                  <span>Вставить</span>
                 </button>
-              )}
-            </div>
 
-            <button 
-              className="btn btn-secondary" 
-              onClick={handlePaste}
-              disabled={isDownloading}
-              title="Вставить из буфера обмена"
-            >
-              <Clipboard size={16} />
-              <span>Вставить</span>
-            </button>
-
-            <button 
-              className="btn btn-primary" 
-              onClick={() => fetchVideoMetadata()} 
-              disabled={loadingInfo || isDownloading || !url.trim()}
-            >
-              {loadingInfo ? (
-                <>
-                  <RefreshCw className="spin" size={16} />
-                  <span>Поиск...</span>
-                </>
-              ) : (
-                <>
-                  <Play size={16} />
-                  <span>Найти</span>
-                </>
-              )}
-            </button>
-          </div>
-        </section>
+                <button 
+                  className="btn btn-primary" 
+                  onClick={() => fetchVideoMetadata()} 
+                  disabled={loadingInfo || isDownloading || !url.trim()}
+                >
+                  {loadingInfo ? (
+                    <>
+                      <RefreshCw className="spin" size={16} />
+                      <span>Поиск...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={16} />
+                      <span>Найти</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </section>
 
         {/* Error Alert */}
         {error && (
@@ -1211,7 +1244,7 @@ export default function App() {
                     <span className="history-name">{item.title}</span>
                     <span className={`history-badge tag-${item.platform || 'youtube'}`}>{item.platform || 'YT'}</span>
                     <span className="history-preset">{item.preset}</span>
-                    <span className="history-time">{item.time}</span>
+                    <span className="history-time">{item.time || item.timestamp}</span>
                   </div>
                   <button 
                     className="btn-history-open" 
@@ -1222,6 +1255,71 @@ export default function App() {
                   </button>
                 </div>
               ))}
+            </div>
+          </section>
+        )}
+          </>
+        )}
+
+        {/* MODE 2: SHORTSCUT (Studio Placeholder) */}
+        {appMode === 'shortscut' && (
+          <section className="shortscut-studio-card glass-panel animate-fade-in">
+            <div className="shortscut-badge-row">
+              <span className="shortscut-chip">
+                <Sparkles size={13} className="sparkle-icon" />
+                <span>ShortsCut Studio • Скоро</span>
+              </span>
+            </div>
+
+            <div className="shortscut-hero">
+              <div className="shortscut-icon-halo">
+                <Scissors size={38} className="shortscut-main-icon" />
+              </div>
+              <h2 className="shortscut-title">Умная нарезка Shorts, Reels и Клипов</h2>
+              <p className="shortscut-subtitle">
+                Автоматическая и ручная нарезка длинных видео, подкастов и стримов в трендовые вертикальные ролики (9:16) для YouTube Shorts, TikTok и Reels.
+              </p>
+            </div>
+
+            <div className="shortscut-features-grid">
+              <div className="shortscut-feat-item">
+                <div className="sf-icon-wrap"><Layers size={20} /></div>
+                <div className="sf-text">
+                  <strong>Smart Framing 9:16</strong>
+                  <p>Интеллектуальное центрирование и удержание спикера в кадре</p>
+                </div>
+              </div>
+
+              <div className="shortscut-feat-item">
+                <div className="sf-icon-wrap"><Zap size={20} /></div>
+                <div className="sf-text">
+                  <strong>AI-хайлайты</strong>
+                  <p>Авто-поиск самых ярких, смешных и эмоциональных моментов стрима</p>
+                </div>
+              </div>
+
+              <div className="shortscut-feat-item">
+                <div className="sf-icon-wrap"><Type size={20} /></div>
+                <div className="sf-text">
+                  <strong>Динамические субтитры</strong>
+                  <p>Стильные субтитры с выделением ключевых фраз как у топ-блогеров</p>
+                </div>
+              </div>
+
+              <div className="shortscut-feat-item">
+                <div className="sf-icon-wrap"><FileVideo size={20} /></div>
+                <div className="sf-text">
+                  <strong>Экспорт 60 FPS</strong>
+                  <p>Мгновенный экспорт в высоком битрейте без водяных знаков</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="shortscut-footer-box">
+              <div className="shortscut-dev-notice">
+                <Sparkle size={15} />
+                <span>Режим находится в активной разработке и появится в следующем обновлении</span>
+              </div>
             </div>
           </section>
         )}
